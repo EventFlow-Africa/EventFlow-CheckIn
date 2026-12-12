@@ -56,7 +56,6 @@ export function Hero() {
             From weddings and private gatherings to conferences and large-scale events, EventFlow Check-in makes it easy to
             collect registrations, verify attendees and manage event attendance.
           </p>
-          <p>Create your event, share your registration link and let your attendees check in seamlessly. No complicated setup. No mandatory integrations.</p>
         </Reveal>
 
         <Reveal delay={0.65} className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
