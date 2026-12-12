@@ -1,0 +1,262 @@
+import {
+  Activity,
+  Briefcase,
+  Building2,
+  CalendarDays,
+  Church,
+  FileSpreadsheet,
+  GraduationCap,
+  Hand,
+  Heart,
+  KeyRound,
+  Link2,
+  Lock,
+  QrCode,
+  RectangleEllipsis,
+  ScanLine,
+  Search,
+  Share2,
+  ShieldCheck,
+  Store,
+  Ticket,
+  UserPlus,
+  UserX,
+  Users,
+  CheckCheck,
+  type LucideIcon,
+} from "lucide-react";
+
+/** Swap these for your real routes once the app shell exists. */
+export const LINKS = {
+  signIn: "/sign-in",
+  getStarted: "/get-started",
+  forgotPassword: "/forgot-password",
+} as const;
+
+export const REG_LINK_PLACEHOLDER = "checkin.eventflow.africa/r/product-launch";
+
+export const NAV_LINKS = [
+  { label: "Product", href: "#product", id: "product" },
+  { label: "How It Works", href: "#how-it-works", id: "how-it-works" },
+  { label: "Use Cases", href: "#use-cases", id: "use-cases" },
+  { label: "Pricing", href: "#pricing", id: "pricing" },
+] as const;
+
+export const FOOTER_LINKS = [...NAV_LINKS, { label: "FAQs", href: "#faq", id: "faq" }] as const;
+
+export const PRODUCT_FEATURES: { n: string; title: string; text: string; icon: LucideIcon }[] = [
+  {
+    n: "01",
+    title: "Collect registrations",
+    text: "Build registration pages, collect attendee information and manage who gets access.",
+    icon: UserPlus,
+  },
+  {
+    n: "02",
+    title: "Verify attendees",
+    text: "Issue unique attendee codes and provide seamless QR-based check-in.",
+    icon: ScanLine,
+  },
+  {
+    n: "03",
+    title: "Manage attendance",
+    text: "Track arrivals, manage registrants and know who actually attended.",
+    icon: Activity,
+  },
+];
+
+export const START_OPTIONS: {
+  icon: LucideIcon;
+  status: string;
+  available: boolean;
+  title: string;
+  text: string;
+}[] = [
+  {
+    icon: CalendarDays,
+    status: "Available now",
+    available: true,
+    title: "Create an Event",
+    text: "Set up your event, build its registration form and share the link. Everything runs inside Check-in.",
+  },
+  {
+    icon: FileSpreadsheet,
+    status: "Available now",
+    available: true,
+    title: "Import Attendees",
+    text: "Already have a guest list? Upload a CSV or add attendees manually, and each person gets a unique code.",
+  },
+  {
+    icon: Link2,
+    status: "Optional · coming soon",
+    available: false,
+    title: "Connect an Existing Event",
+    text: "Bring in events from EventFlow Tickets or Forms when those connections become available for your account.",
+  },
+];
+
+export const STEPS: { id: string; title: string; tab: string; text: string; icon: LucideIcon }[] = [
+  {
+    id: "create",
+    tab: "Create your event",
+    title: "Create your event",
+    text: "Add your event details, choose who can register and build a registration form with the questions you need. No other platform required.",
+    icon: CalendarDays,
+  },
+  {
+    id: "share",
+    tab: "Share your registration link",
+    title: "Share your registration link",
+    text: "Send one link by WhatsApp, email or social media. Guests register in under a minute and you see every response land.",
+    icon: Share2,
+  },
+  {
+    id: "codes",
+    tab: "Attendees receive unique codes",
+    title: "Attendees receive unique codes",
+    text: "Every confirmed guest gets a personal code. Approve requests first if you want to control exactly who comes.",
+    icon: KeyRound,
+  },
+  {
+    id: "qr",
+    tab: "Display your event QR code",
+    title: "Display your event QR code",
+    text: "Download your branded QR code as PNG or SVG and put it at the entrance, on screens or on printed signs.",
+    icon: QrCode,
+  },
+  {
+    id: "scan",
+    tab: "Attendees scan and check in",
+    title: "Attendees scan and check in",
+    text: "Guests scan, enter their code and they're in. Ticket categories show clearly, so your door team knows who's arriving.",
+    icon: ScanLine,
+  },
+  {
+    id: "track",
+    tab: "Track attendance live",
+    title: "Track attendance live",
+    text: "Watch arrivals roll in by ticket category as they happen, and know exactly who actually attended.",
+    icon: Activity,
+  },
+];
+
+export type UseCase = {
+  id: string;
+  title: string;
+  icon: LucideIcon;
+  /** Optional real photo (e.g. "/images/use-cases/wedding.jpg"). Falls back to the generated scene. */
+  photo?: string;
+  palette: { from: string; to: string; accent: string; dark?: boolean };
+  pass: { event: string; guest: string; category: string; code: string };
+  chips: [string, string];
+};
+
+export const USE_CASES: UseCase[] = [
+  {
+    id: "weddings",
+    title: "Weddings and private celebrations",
+    icon: Heart,
+    palette: { from: "#ffd9e2", to: "#fff1dc", accent: "#e11d48" },
+    pass: { event: "Chioma & Tunde", guest: "Aunty Ngozi", category: "Family", code: "EF-2026-10482" },
+    chips: ["Invitation-only", "Revocable access"],
+  },
+  {
+    id: "conferences",
+    title: "Business conferences",
+    icon: Briefcase,
+    palette: { from: "#d9e2ff", to: "#ece8ff", accent: "#0b0b6e" },
+    pass: { event: "Lagos Product Summit", guest: "Amara Okafor", category: "Delegate", code: "EF-2026-83495" },
+    chips: ["Unique credentials", "Attendee search"],
+  },
+  {
+    id: "workshops",
+    title: "Workshops and training",
+    icon: GraduationCap,
+    palette: { from: "#d6f5df", to: "#eefad0", accent: "#15803d" },
+    pass: { event: "Design Sprint Workshop", guest: "Tolu Adeyemi", category: "Attendee", code: "EF-2026-55120" },
+    chips: ["Attendance records", "Manual check-in"],
+  },
+  {
+    id: "church",
+    title: "Church and community events",
+    icon: Church,
+    palette: { from: "#fdecc4", to: "#fde0dc", accent: "#b45309" },
+    pass: { event: "Thanksgiving Service", guest: "Bro. Samuel", category: "Member", code: "EF-2026-30871" },
+    chips: ["Staff-assisted", "Free for everyone"],
+  },
+  {
+    id: "corporate",
+    title: "Corporate gatherings",
+    icon: Building2,
+    palette: { from: "#dfe6f0", to: "#f2f5f9", accent: "#0b0b6e" },
+    pass: { event: "Q3 All-Hands", guest: "David Johnson", category: "Staff", code: "EF-2026-77203" },
+    chips: ["Approvals", "Live arrivals"],
+  },
+  {
+    id: "private",
+    title: "Private and invitation-only events",
+    icon: Lock,
+    palette: { from: "#1b1050", to: "#3b1b7a", accent: "#a3e635", dark: true },
+    pass: { event: "Launch Dinner", guest: "Guest of Honour", category: "VIP Access", code: "EF-2026-00017" },
+    chips: ["Invitation codes", "Approvals"],
+  },
+  {
+    id: "exhibitions",
+    title: "Exhibitions and networking events",
+    icon: Store,
+    palette: { from: "#ffe2cc", to: "#ffd6ec", accent: "#c2410c" },
+    pass: { event: "Lagos Expo Day", guest: "Zainab Bello", category: "Exhibitor", code: "EF-2026-64419" },
+    chips: ["Ticket categories", "Door team ready"],
+  },
+];
+
+export const ACCESS_FEATURES: { id: string; icon: LucideIcon; title: string; text: string }[] = [
+  { id: "invite", icon: Lock, title: "Invitation-only registration", text: "Only guests with your invitation code can register." },
+  { id: "approve", icon: CheckCheck, title: "Registration approvals", text: "Review each request before a code is issued." },
+  { id: "creds", icon: KeyRound, title: "Unique attendee credentials", text: "Every confirmed guest gets their own code." },
+  { id: "revoke", icon: UserX, title: "Revocable access", text: "Revoke a registration and its code stops working instantly." },
+  { id: "search", icon: Search, title: "Attendee search", text: "Find anyone on your list in seconds." },
+  { id: "manual", icon: Hand, title: "Manual check-in", text: "Check guests in yourself when needed." },
+  { id: "staff", icon: ShieldCheck, title: "Staff-assisted verification", text: "Your door team can verify and check in guests." },
+];
+
+export const INTEGRATIONS: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: Ticket, title: "EventFlow Tickets", text: "For paid ticket sales, ticket categories, purchases and automatic ticket synchronization." },
+  { icon: RectangleEllipsis, title: "EventFlow Forms", text: "For advanced registration forms and form submission synchronization." },
+  { icon: Users, title: "EventFlow CRM", text: "For attendee contact management, attendance updates and automated communication." },
+];
+
+export const FAQS: { q: string; a: string }[] = [
+  {
+    q: "Can I use EventFlow Check-in without EventFlow Tickets?",
+    a: "Yes. Create your event, registration page and guest list directly in EventFlow Check-in. EventFlow Tickets, Forms and CRM are optional.",
+  },
+  {
+    q: "Do attendees need to download an app?",
+    a: "No. Attendees register and check in from their mobile browser, without an app or an account.",
+  },
+  {
+    q: "Does every attendee get a unique code?",
+    a: "Yes. Every confirmed registration receives its own access code. Pending registrations get no active code until you approve them.",
+  },
+  {
+    q: "Can I import existing registrations?",
+    a: "Yes. Upload a CSV, match its columns to your registration questions, review any rows with problems and import the rest.",
+  },
+  {
+    q: "Can I manually add attendees?",
+    a: "Yes. Organizers and event admins can add attendees one by one from the registrations page.",
+  },
+  {
+    q: "Can I run private or invitation-only events?",
+    a: "Yes. Require an invitation code, approve each registration, or both. You can revoke access at any time",
+  },
+  {
+    q: "Does checking in use another credit?",
+    a: "No. One credit covers one confirmed attendee. Check-ins, repeated scans and failed attempts never use extra credits.",
+  },
+  {
+    q: "Can my team help attendees check in?",
+    a: "Yes. Invite admins, check-in attendants and viewers to a specific event. Team seats depend on your package; the free starter includes none.",
+  },
+];
