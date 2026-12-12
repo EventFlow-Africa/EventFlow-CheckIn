@@ -118,3 +118,11 @@ input[type="range"].range::-moz-range-thumb {
     scroll-behavior: auto;
   }
 }
+
+@keyframes ring {
+  0%, 88%, 100% { transform: rotate(0); }
+  90% { transform: rotate(14deg); }
+  93% { transform: rotate(-12deg); }
+  96% { transform: rotate(8deg); }
+  98% { transform: rotate(-4deg); }
+}
