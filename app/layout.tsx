@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 // Self-hosted variable fonts (no build-time network needed).
-// Archivo "standard" carries both the weight and width axes — the wide display look.
-import "@fontsource-variable/archivo/standard.css";
+// Dela Gothic One: the display face used for headlines (single 400 weight).
+import "@fontsource/dela-gothic-one/400.css";
 import "@fontsource-variable/noto-sans";
 import "./globals.css";
 

@@ -23,6 +23,13 @@ export async function signUpWithEmail(name: string, email: string, password: str
   return { ok: true };
 }
 
+export async function requestPasswordReset(email: string): Promise<AuthResult> {
+  // TODO: ask your backend to email a reset link. Always resolve ok for unknown emails so the form never reveals which addresses have accounts.
+  void email;
+  await wait(1100);
+  return { ok: true };
+}
+
 export async function signInWithGoogle(): Promise<AuthResult> {
   // TODO: start the Google OAuth flow.
   await wait(900);

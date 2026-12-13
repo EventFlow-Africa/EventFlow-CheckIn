@@ -13,7 +13,7 @@
   --color-brand-red: #e11d2e;
 
   --font-sans: "Noto Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Dela Gothic One", ui-sans-serif, system-ui, sans-serif;
 
   --shadow-card: 0 1px 2px rgb(10 6 32 / 0.04), 0 10px 30px -14px rgb(10 6 32 / 0.14);
   --shadow-float: 0 40px 90px -40px rgb(10 6 32 / 0.4);
@@ -63,10 +63,9 @@ section[id] {
 
 .display {
   font-family: var(--font-display);
-  font-weight: 800;
-  font-stretch: 125%;
-  letter-spacing: -0.025em;
-  line-height: 1.04;
+  font-weight: 400; /* Dela Gothic One ships one weight; avoid synthetic bold */
+  letter-spacing: -0.01em;
+  line-height: 1.12;
   text-wrap: balance;
 }
 
