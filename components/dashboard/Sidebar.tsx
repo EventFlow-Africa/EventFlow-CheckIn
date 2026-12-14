@@ -74,6 +74,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function WorkspaceSwitcher() {
+  const { signOut } = useDashboard();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(ref, open, () => setOpen(false));
@@ -94,9 +95,9 @@ function WorkspaceSwitcher() {
               <span className="truncate">{ORGANIZER.workspace}</span>
               <Check className="ml-auto size-4 text-navy" />
             </div>
-            <Link role="menuitem" href={LINKS.signIn} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] text-ink/80 transition hover:bg-surface hover:text-ink">
+            <button type="button" role="menuitem" onClick={signOut} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-ink/80 transition hover:bg-surface hover:text-ink">
               <LogOut className="size-4" /> Sign out
-            </Link>
+            </button>
           </motion.div>
         )}
       </AnimatePresence>

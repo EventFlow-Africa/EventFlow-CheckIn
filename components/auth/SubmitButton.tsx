@@ -9,12 +9,15 @@ type SubmitButtonProps = {
   status: AuthStatus;
   disabled?: boolean;
   labels: { idle: string; submitting: string; success: string };
+  type?: "submit" | "button";
+  onClick?: () => void;
 };
 
-export function SubmitButton({ status, disabled, labels }: SubmitButtonProps) {
+export function SubmitButton({ status, disabled, labels, type = "submit", onClick }: SubmitButtonProps) {
   return (
     <button
-      type="submit"
+      type={type}
+      onClick={onClick}
       disabled={disabled}
       aria-busy={status === "submitting"}
       className={cn(

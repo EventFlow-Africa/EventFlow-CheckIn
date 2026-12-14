@@ -3,6 +3,7 @@
 import { Avatar } from "@/components/dashboard/Avatar";
 import { useDashboard } from "@/components/dashboard/DashboardProvider";
 import { Field, TextInput } from "@/components/events/fields";
+import { updateDisplayName } from "@/lib/auth";
 import { ACCEPTED_IMAGES, checkImage, toSquareAvatar } from "@/lib/image";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
@@ -54,6 +55,7 @@ export function ProfileForm() {
     setStatus("saving");
     await new Promise((r) => setTimeout(r, 700)); // TODO: upload the photo to your storage and send the profile to your API here.
     saveProfile({ name: name.trim(), photoUrl: photo });
+    void updateDisplayName(name.trim()).catch(() => undefined); // keeps the Firebase account name in step
     setStatus("saved");
     notify("Profile saved.");
     setTimeout(() => setStatus("idle"), 1800);

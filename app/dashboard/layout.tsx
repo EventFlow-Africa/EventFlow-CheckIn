@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { AuthProvider } from "@/components/auth/AuthProvider";
+import { RequireVerifiedUser } from "@/components/auth/RequireVerifiedUser";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 
 export const metadata: Metadata = {
@@ -7,5 +9,11 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <DashboardShell>{children}</DashboardShell>;
+  return (
+    <AuthProvider>
+      <RequireVerifiedUser>
+        <DashboardShell>{children}</DashboardShell>
+      </RequireVerifiedUser>
+    </AuthProvider>
+  );
 }

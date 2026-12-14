@@ -1,7 +1,8 @@
 "use client";
 
 import { useAuthForm } from "@/hooks/useAuthForm";
-import { EMAIL_PATTERN, requestPasswordReset } from "@/lib/auth";
+import { requestPasswordReset } from "@/lib/auth";
+import { isEmailFormat, normalizeEmail } from "@/lib/email";
 import { LINKS } from "@/lib/content";
 import { AnimatePresence, motion } from "framer-motion";
 import { MailCheck } from "lucide-react";
@@ -42,8 +43,8 @@ export function ForgotPasswordForm() {
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (status !== "idle") return;
-    const value = email.trim();
-    if (!value || !EMAIL_PATTERN.test(value)) {
+    const value = normalizeEmail(email);
+    if (!value || !isEmailFormat(value)) {
       setError(value ? "That doesn't look like a valid email address." : "Enter your email address.");
       triggerShake();
       emailRef.current?.focus();
@@ -79,7 +80,7 @@ export function ForgotPasswordForm() {
             </motion.span>
             <h2 className="mt-4 text-[15px] font-semibold">Check your inbox</h2>
             <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
-              If an account exists for <span className="break-all font-medium text-ink">{sentTo}</span>, we&apos;ve sent a link to reset your password.
+              If an account exists for <span className="[overflow-wrap:anywhere] font-medium text-ink">{sentTo}</span>, we&apos;ve sent a link to reset your password.
             </p>
           </div>
           <FormError message={formError} />

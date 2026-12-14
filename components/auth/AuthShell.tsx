@@ -1,12 +1,14 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { AuthProvider } from "./AuthProvider";
+import { ConfigNotice } from "./ConfigNotice";
 import { LineReveal } from "@/components/ui/LineReveal";
 import { Logo } from "@/components/ui/Logo";
 import { motion, type Variants } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 
 type AuthShellProps = {
   title: string;
@@ -27,9 +29,28 @@ export const authItem: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
 };
 
+/**
+ * Next keeps the previous route (and its React state) alive for back-navigation. For auth forms that means a
+ * stale "Signed in" button or confirm step after returning, so remount the form each time the page is shown again.
+ */
+function ResetOnReturn({ children }: { children: ReactNode }) {
+  const [nonce, setNonce] = useState(0);
+  const seen = useRef(false);
+  useEffect(() => {
+    if (!seen.current) {
+      seen.current = true;
+      return;
+    }
+    const t = setTimeout(() => setNonce((n) => n + 1), 0);
+    return () => clearTimeout(t);
+  }, []);
+  return <Fragment key={nonce}>{children}</Fragment>;
+}
+
 /** Shared frame for sign-in / sign-up / forgot-password pages. */
 export function AuthShell({ title, subtitle, children, footnote, wide }: AuthShellProps) {
   return (
+    <AuthProvider>
     <div className="relative min-h-dvh overflow-hidden bg-white">
       <div aria-hidden className="dot-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_50%_45%_at_50%_30%,black,transparent)]" />
       <span aria-hidden className="absolute -right-32 -top-32 -z-10 size-96 animate-drift rounded-full bg-navy/[0.07] blur-3xl" />
@@ -54,8 +75,9 @@ export function AuthShell({ title, subtitle, children, footnote, wide }: AuthShe
           {subtitle}
         </motion.p>
 
+        <ConfigNotice />
         <motion.div variants={stagger} initial="hidden" animate="show" className="mt-8">
-          {children}
+          <ResetOnReturn>{children}</ResetOnReturn>
         </motion.div>
 
         {footnote && (
@@ -65,5 +87,6 @@ export function AuthShell({ title, subtitle, children, footnote, wide }: AuthShe
         )}
       </main>
     </div>
+    </AuthProvider>
   );
 }

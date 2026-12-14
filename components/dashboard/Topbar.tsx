@@ -7,7 +7,6 @@ import { Avatar } from "./Avatar";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell, CheckCheck, Menu } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { useDashboard } from "./DashboardProvider";
@@ -65,7 +64,7 @@ function Notifications() {
 
 export function Topbar() {
   const pathname = usePathname();
-  const { setSidebarOpen, profile } = useDashboard();
+  const { setSidebarOpen, profile, signOut } = useDashboard();
   const section = pathname.startsWith(LINKS.settings) ? "Settings" : pathname.startsWith(LINKS.events) ? "Events" : "Workspace";
 
   return (
@@ -90,9 +89,9 @@ export function Topbar() {
       <div className="ml-auto flex items-center gap-1 sm:gap-3">
         <span className="hidden rounded-md bg-surface px-2.5 py-1 text-[11px] font-semibold text-muted ring-1 ring-line sm:inline">{ORGANIZER.role}</span>
         <Notifications />
-        <Link href={LINKS.signIn} className="hidden rounded-lg px-2 py-1.5 text-[13px] font-medium transition hover:bg-surface sm:block">
+        <button type="button" onClick={signOut} className="hidden rounded-lg px-2 py-1.5 text-[13px] font-medium transition hover:bg-surface sm:block">
           Sign out
-        </Link>
+        </button>
         <Avatar profile={profile} className="size-9 text-[11px]" />
       </div>
     </header>

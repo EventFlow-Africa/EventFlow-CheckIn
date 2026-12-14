@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 
 import { useAuthForm } from "@/hooks/useAuthForm";
-import { EMAIL_PATTERN, signInWithEmail } from "@/lib/auth";
+import { signInWithEmail } from "@/lib/auth";
+import { isEmailFormat, normalizeEmail } from "@/lib/email";
 import { LINKS } from "@/lib/content";
 import { motion } from "framer-motion";
 import { useRef, useState, type FormEvent } from "react";
@@ -12,6 +13,7 @@ import { AuthLink } from "./AuthLink";
 import { authItem } from "./AuthShell";
 import { FormError } from "./FormError";
 import { GoogleButton } from "./GoogleButton";
+import { SignedInRedirect } from "./SignedInRedirect";
 import { PasswordField } from "./PasswordField";
 import { SubmitButton } from "./SubmitButton";
 import { TextField } from "./TextField";
@@ -39,16 +41,19 @@ export function SignInForm() {
     if (busy) return;
     const found: Errors = {};
     if (!email.trim()) found.email = "Enter your email address.";
-    else if (!EMAIL_PATTERN.test(email.trim())) found.email = "That doesn't look like a valid email address.";
+    else if (!isEmailFormat(email)) found.email = "That doesn't look like a valid email address.";
     if (!password) found.password = "Enter your password.";
     if (Object.keys(found).length) return fail(found);
 
     setErrors({});
     setStatus("submitting");
-    const res = await signInWithEmail(email.trim(), password);
+    const res = await signInWithEmail(normalizeEmail(email), password);
     if (res.ok) {
       setStatus("success");
-      setTimeout(() => router.push(LINKS.dashboard), 700); // TODO: replace with real session handling / onboarding.
+      // Unverified accounts can't enter the dashboard: send them to finish verifying.
+      const next = new URLSearchParams(window.location.search).get("next");
+      const target = next?.startsWith("/dashboard") ? next : LINKS.dashboard;
+      setTimeout(() => router.push(res.verified ? target : LINKS.verifyEmail), 600);
     } else {
       setStatus("idle");
       fail({ form: res.error });
@@ -57,11 +62,12 @@ export function SignInForm() {
 
   const onGoogle = async () => {
     const res = await continueWithGoogle();
-    if (!res.ok) fail({ form: res.error });
+    if (!res.ok && res.error) fail({ form: res.error });
   };
 
   return (
     <>
+      <SignedInRedirect />
       <motion.div variants={authItem}>
         <GoogleButton onClick={onGoogle} loading={googleLoading} disabled={status !== "idle"} />
       </motion.div>

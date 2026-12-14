@@ -32,8 +32,6 @@ export type DashboardEvent = {
 export const ORGANIZER = { workspace: "EventFlow workspace", role: "Organizer workspace" };
 
 export type Profile = { name: string; photoUrl: string };
-/** TODO: load from the signed-in account. */
-export const DEFAULT_PROFILE: Profile = { name: "Abdulmalik Abdulrosheed", photoUrl: "" };
 
 export function initialsOf(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);

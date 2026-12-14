@@ -4,7 +4,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CircleCheck } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { type Profile, type ScenarioId } from "@/lib/dashboard";
+import { signOutUser } from "@/lib/auth";
+import { LINKS } from "@/lib/content";
+import { useRouter } from "next/navigation";
 import { useProfile } from "@/lib/profile-store";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { ConnectEventModal } from "./ConnectEventModal";
 
 type DashboardContextValue = {
@@ -16,6 +20,7 @@ type DashboardContextValue = {
   setScenario: (id: ScenarioId) => void;
   profile: Profile;
   saveProfile: (profile: Profile) => void;
+  signOut: () => void;
 };
 
 
@@ -32,7 +37,19 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
   const [scenario, setScenario] = useState<ScenarioId>("active");
-  const [profile, saveProfile] = useProfile();
+  const { user } = useAuth();
+  const router = useRouter();
+  const [stored, saveProfile] = useProfile();
+  const signOut = useCallback(() => {
+    void signOutUser().then(() => router.replace(LINKS.signIn));
+  }, [router]);
+  const profile = useMemo<Profile>(
+    () => ({
+      name: stored?.name || user?.displayName || user?.email?.split("@")[0] || "Organizer",
+      photoUrl: stored ? stored.photoUrl : (user?.photoURL ?? ""),
+    }),
+    [stored, user],
+  );
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -44,8 +61,8 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const value = useMemo(
-    () => ({ openConnect: () => setConnectOpen(true), notify, sidebarOpen, setSidebarOpen, scenario, setScenario, profile, saveProfile }),
-    [notify, sidebarOpen, scenario, profile, saveProfile],
+    () => ({ openConnect: () => setConnectOpen(true), notify, sidebarOpen, setSidebarOpen, scenario, setScenario, profile, saveProfile, signOut }),
+    [notify, sidebarOpen, scenario, profile, saveProfile, signOut],
   );
 
   return (
