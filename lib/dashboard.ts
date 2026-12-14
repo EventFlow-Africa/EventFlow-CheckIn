@@ -63,24 +63,6 @@ export const CREDITS = {
   whatsapp: 0,
 } as const;
 
-export const REAL_EVENTS: DashboardEvent[] = [
-  {
-    id: "wedding",
-    title: "Wedding",
-    kind: "real",
-    label: "Virtual",
-    tag: "Created in Check-in",
-    status: "published",
-    statusLabel: "Published",
-    date: "11 Dec 2026, 12:16 am Nigeria Time",
-    location: "Google Meet",
-    registered: 1,
-    checkedIn: 1,
-    capacity: 30,
-    seed: 7,
-  },
-];
-
 export type ScenarioId = "fresh" | "active" | "full" | "access";
 
 export const DEMO_SCENARIOS: { id: ScenarioId; title: string; description: string }[] = [

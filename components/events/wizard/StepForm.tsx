@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_FIELDS, FIELD_TYPES, type CustomField, type FieldType } from "@/lib/event-form";
+import { DEFAULT_FIELDS, FIELD_TYPES, HAS_OPTIONS, optionList, type CustomField, type FieldType } from "@/lib/event-form";
 import { AnimatePresence, motion } from "framer-motion";
 import { Eye, Lock, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -21,8 +21,8 @@ export function StepForm({ draft, set }: StepProps) {
 
   const add = () => {
     if (label.trim().length < 2) return setErr("Give the field a label.");
-    if (type === "dropdown" && options.split(",").filter((o) => o.trim()).length < 2) return setErr("Add at least two options, separated by commas.");
-    const field: CustomField = { id: `f${Date.now().toString(36)}`, label: label.trim(), type, required, options };
+    if (HAS_OPTIONS.includes(type) && optionList(options).length < 2) return setErr("Add at least two options, separated by commas.");
+    const field: CustomField = { id: `f${Date.now().toString(36)}`, label: label.trim(), type, required, options: HAS_OPTIONS.includes(type) ? optionList(options).join(", ") : "" };
     set("customFields", [...draft.customFields, field]);
     reset();
   };
@@ -38,6 +38,7 @@ export function StepForm({ draft, set }: StepProps) {
             {draft.customFields.map((f) => (
               <motion.li key={f.id} layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} className="flex items-center gap-2 rounded-lg bg-navy/[0.06] py-1.5 pl-3 pr-1.5 text-[13px] font-medium text-navy">
                 {f.label}{f.required && <span className="text-red-500">*</span>}
+                <span className="rounded bg-navy/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide">{FIELD_TYPES.find((t) => t.value === f.type)?.label}</span>
                 <button type="button" aria-label={`Remove ${f.label}`} onClick={() => set("customFields", draft.customFields.filter((x) => x.id !== f.id))} className="grid size-5 place-items-center rounded-md hover:bg-navy/10"><Trash2 className="size-3" /></button>
               </motion.li>
             ))}
@@ -59,9 +60,9 @@ export function StepForm({ draft, set }: StepProps) {
                 <Field label="Field type">
                   {(a) => <Select {...a} value={type} onChange={(e) => setType(e.target.value as FieldType)}>{FIELD_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</Select>}
                 </Field>
-                {type === "dropdown" && (
-                  <Field label="Options" hint="Separate options with commas." className="sm:col-span-2">
-                    {(a) => <TextInput {...a} value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Student, Professional, Speaker" />}
+                {HAS_OPTIONS.includes(type) && (
+                  <Field label="Options" hint="Separate options with commas. Duplicates are removed." className="sm:col-span-2">
+                    {(a) => <TextInput {...a} value={options} onChange={(e) => setOptions(e.target.value)} placeholder={type === "multiple" ? "Workshops, Networking, Panel" : "Student, Professional, Speaker"} />}
                   </Field>
                 )}
                 <div className="sm:col-span-2"><Check label="Required" checked={required} onChange={setRequired} /></div>

@@ -11,11 +11,13 @@ import { CreditsPanel } from "./CreditsPanel";
 import { useDashboard } from "./DashboardProvider";
 import { DemoWorkspace } from "./DemoWorkspace";
 import { EventCard } from "./EventCard";
+import { EventSkeleton } from "./EventSkeleton";
+import { LoadError } from "./LoadError";
 import { StatsGrid } from "./StatsGrid";
 
 export function OverviewView() {
   const { openConnect, scenario, setScenario } = useDashboard();
-  const events = useWorkspaceEvents();
+  const { events, loading, error } = useWorkspaceEvents();
   const stats = useMemo(() => overviewStats(events), [events]);
   const demoEvents = useMemo(() => buildDemoEvents(scenario), [scenario]);
 
@@ -56,6 +58,21 @@ export function OverviewView() {
             All events <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
+        {error && <LoadError message={error} />}
+        {loading && (
+          <div className="mt-5 grid gap-5 md:grid-cols-2" role="status" aria-label="Loading events">
+            <EventSkeleton />
+          </div>
+        )}
+        {!loading && !error && events.length === 0 && (
+          <div className="mt-5 rounded-xl border border-dashed border-line bg-white px-6 py-10 text-center">
+            <p className="text-sm font-semibold">No events yet</p>
+            <p className="mt-1 text-[13px] text-muted">Create your first event to start collecting registrations.</p>
+            <Link href={LINKS.newEvent} className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-navy px-4 text-[13px] font-semibold text-white transition hover:bg-navy-deep">
+              <Plus className="size-4" /> Create an Event
+            </Link>
+          </div>
+        )}
         <div className="mt-5 grid gap-5 md:grid-cols-2">
           {events.slice(0, 4).map((e, i) => (
             <EventCard key={e.id} event={e} index={i} />

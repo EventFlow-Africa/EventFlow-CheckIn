@@ -3,8 +3,9 @@
 import { useDashboard } from "@/components/dashboard/DashboardProvider";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { LINKS } from "@/lib/content";
-import { INITIAL_DRAFT, STEPS, toDashboardEvent, validateForPublish, validateStep, type Errors, type EventDraft } from "@/lib/event-form";
-import { addCreatedEvent } from "@/lib/events-store";
+import { INITIAL_DRAFT, STEPS, validateForPublish, validateStep, type Errors, type EventDraft } from "@/lib/event-form";
+import { createEvent, dbErrorMessage, setEventState, updateEvent } from "@/lib/events-db";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Loader2, Save } from "lucide-react";
@@ -20,15 +21,19 @@ import { StepReview } from "./StepReview";
 
 type Busy = "idle" | "draft" | "publish" | "done";
 
-export function CreateEventWizard() {
+type EditProps = { eventId: string; initial: EventDraft; status: "draft" | "published"; registered: number };
+
+/** Creates an event, or edits an existing one when `edit` is given. */
+export function CreateEventWizard({ edit }: { edit?: EditProps }) {
   const router = useRouter();
   const { notify } = useDashboard();
+  const { user } = useAuth();
   const shake = useAnimationControls();
   const body = useRef<HTMLDivElement>(null);
 
-  const [draft, setDraft] = useState<EventDraft>(INITIAL_DRAFT);
+  const [draft, setDraft] = useState<EventDraft>(edit?.initial ?? INITIAL_DRAFT);
   const [step, setStep] = useState(0);
-  const [reached, setReached] = useState(0);
+  const [reached, setReached] = useState(edit ? STEPS.length - 1 : 0);
   const [dir, setDir] = useState(1);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState<Busy>("idle");
@@ -80,12 +85,29 @@ export function CreateEventWizard() {
         return fail(e);
       }
     }
+    if (!user) return notify("Your session expired. Please sign in again.");
+    if (edit && Number(draft.capacity) < edit.registered) {
+      goTo(1);
+      notify(`${edit.registered} people have already registered.`);
+      return fail({ capacity: `Capacity can't be lower than the ${edit.registered} people already registered.` });
+    }
     setBusy(mode);
-    await new Promise((r) => setTimeout(r, 900)); // TODO: await your create-event API call here.
-    addCreatedEvent(toDashboardEvent(draft, mode === "draft" ? "draft" : "published"));
+    let id = edit?.eventId ?? "";
+    try {
+      if (edit) {
+        await updateEvent(edit.eventId, draft);
+        if (mode === "publish" && edit.status === "draft") await setEventState(edit.eventId, { status: "published" });
+      } else {
+        id = await createEvent(user.uid, draft, mode === "draft" ? "draft" : "published");
+      }
+    } catch (err) {
+      setBusy("idle");
+      notify(err instanceof Error && !("code" in err) ? err.message : dbErrorMessage(err));
+      return;
+    }
     setBusy("done");
-    notify(mode === "draft" ? "Draft saved." : "Event published.");
-    setTimeout(() => router.push(LINKS.events), 600);
+    notify(edit ? (mode === "publish" && edit.status === "draft" ? "Event published." : "Changes saved.") : mode === "draft" ? "Draft saved." : "Event published.");
+    setTimeout(() => router.push(`${LINKS.events}/${id}`), 600);
   };
 
   const last = step === STEPS.length - 1;
@@ -95,8 +117,8 @@ export function CreateEventWizard() {
   return (
     <div className="mx-auto max-w-[1000px] px-4 pb-14 pt-8 sm:px-6 lg:px-9">
       <PageHeader
-        title="Create an Event"
-        subtitle="Registration, access and every arrival."
+        title={edit ? "Edit event" : "Create an Event"}
+        subtitle={edit ? "Changes apply to your registration page straight away." : "Registration, access and every arrival."}
         aside={<span className="rounded-md bg-surface px-2.5 py-1.5 text-[11px] font-semibold text-muted ring-1 ring-line">Standalone event</span>}
       />
 
@@ -142,7 +164,7 @@ export function CreateEventWizard() {
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
           {step === 0 ? (
-            <Link href={LINKS.events} className="group flex items-center gap-2 px-2 text-[14px] text-muted transition hover:text-ink">
+            <Link href={edit ? `${LINKS.events}/${edit.eventId}` : LINKS.events} className="group flex items-center gap-2 px-2 text-[14px] text-muted transition hover:text-ink">
               <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" /> Back
             </Link>
           ) : (
@@ -151,9 +173,9 @@ export function CreateEventWizard() {
             </button>
           )}
           <div className="flex gap-3">
-            <button type="button" onClick={() => finish("draft")} disabled={working} className="flex h-11 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[14px] font-semibold shadow-sm transition hover:-translate-y-0.5 hover:shadow-card active:scale-[0.98] disabled:opacity-60">
+            {(!edit || edit.status === "draft") && <button type="button" onClick={() => finish("draft")} disabled={working} className="flex h-11 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[14px] font-semibold shadow-sm transition hover:-translate-y-0.5 hover:shadow-card active:scale-[0.98] disabled:opacity-60">
               {busy === "draft" ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />} Save draft
-            </button>
+            </button>}
             <button
               type="submit"
               disabled={working}
@@ -163,11 +185,11 @@ export function CreateEventWizard() {
               )}
             >
               {busy === "publish" ? (
-                <><Loader2 className="size-4 animate-spin" /> Publishing…</>
+                <><Loader2 className="size-4 animate-spin" /> {edit?.status === "published" ? "Saving…" : "Publishing…"}</>
               ) : busy === "done" ? (
                 <><Check className="size-4" /> Done</>
               ) : (
-                <>{last ? "Publish event" : "Continue"} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></>
+                <>{last ? (edit?.status === "published" ? "Save changes" : "Publish event") : "Continue"} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></>
               )}
             </button>
           </div>

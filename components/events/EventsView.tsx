@@ -1,6 +1,8 @@
 "use client";
 
 import { EventCard } from "@/components/dashboard/EventCard";
+import { EventSkeleton } from "@/components/dashboard/EventSkeleton";
+import { LoadError } from "@/components/dashboard/LoadError";
 import { HeaderActions } from "@/components/dashboard/HeaderActions";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { LINKS } from "@/lib/content";
@@ -11,7 +13,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 export function EventsView() {
-  const events = useWorkspaceEvents();
+  const { events, loading, error } = useWorkspaceEvents();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const shown = q ? events.filter((e) => [e.title, e.location, e.label, e.statusLabel].some((v) => v.toLowerCase().includes(q))) : events;
@@ -49,6 +51,14 @@ export function EventsView() {
 
       <p className="sr-only" aria-live="polite">{shown.length} events</p>
 
+      {error && <LoadError message={error} />}
+
+      {loading && (
+        <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading events">
+          {[0, 1, 2].map((i) => <EventSkeleton key={i} />)}
+        </div>
+      )}
+
       <motion.div layout className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         <AnimatePresence mode="popLayout">
           {shown.map((e, i) => (
@@ -59,7 +69,7 @@ export function EventsView() {
         </AnimatePresence>
       </motion.div>
 
-      {shown.length === 0 && (
+      {!loading && !error && shown.length === 0 && (
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-10 rounded-xl border border-dashed border-line bg-white px-6 py-14 text-center">
           <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-navy/8 text-navy"><CalendarPlus className="size-5" /></span>
           <p className="mt-4 text-sm font-semibold">{q ? `No events match "${query.trim()}"` : "No events yet"}</p>
