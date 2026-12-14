@@ -129,6 +129,20 @@ export async function registerAttendee(event: EventRecord, input: RegistrationIn
   }
 }
 
+/**
+ * Approve / reject / restore a registration. Rejecting frees the spot (counter -1); restoring a rejected one takes it back (+1).
+ * Both writes go in one batch so the counter can't drift.
+ */
+export async function setRegistrationStatus(eventId: string, reg: Pick<Registration, "id" | "status">, next: "pending" | "approved" | "rejected"): Promise<void> {
+  if (reg.status === next) return;
+  const db = needDb();
+  const delta = (next === "rejected" ? -1 : 0) + (reg.status === "rejected" ? 1 : 0);
+  const batch = writeBatch(db);
+  batch.update(doc(db, EVENTS, eventId, "registrations", reg.id), { status: next, reviewedAt: serverTimestamp() });
+  if (delta) batch.update(doc(db, EVENTS, eventId), { registered: increment(delta) });
+  await batch.commit();
+}
+
 /** Live registrations for an event, newest first. Only the owner can read these. */
 export function subscribeToRegistrations(eventId: string, onData: (rows: Registration[]) => void, onError: (message: string) => void): Unsubscribe {
   const db = getDb();
@@ -144,7 +158,7 @@ export function subscribeToRegistrations(eventId: string, onData: (rows: Registr
           name: String(x.name ?? ""),
           email: String(x.email ?? ""),
           phone: String(x.phone ?? ""),
-          status: x.status === "pending" ? "pending" : "approved",
+          status: x.status === "pending" || x.status === "rejected" ? x.status : "approved",
           answers: Array.isArray(x.answers) ? (x.answers as Registration["answers"]) : [],
           createdAt: at?.toMillis?.() ?? Date.now(),
         };

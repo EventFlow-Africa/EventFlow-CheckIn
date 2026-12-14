@@ -5,7 +5,7 @@ import { zonedInstant } from "./event-time";
 export type AnswerValue = string | string[] | boolean;
 export type Answers = Record<string, AnswerValue>;
 export type RegistrationInput = { name: string; email: string; phone: string; answers: Answers };
-export type RegistrationStatus = "pending" | "approved";
+export type RegistrationStatus = "pending" | "approved" | "rejected";
 
 export type StoredAnswer = { id: string; label: string; value: string };
 export type Registration = {

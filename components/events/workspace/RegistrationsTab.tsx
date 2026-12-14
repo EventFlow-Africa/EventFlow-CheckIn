@@ -1,15 +1,17 @@
 "use client";
 
 import { LoadError } from "@/components/dashboard/LoadError";
+import { downloadCsv, registrationsCsv } from "@/lib/csv";
+import type { EventRecord } from "@/lib/event-form";
 import type { Registration } from "@/lib/registration";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Search, UserPlus } from "lucide-react";
+import { ChevronDown, Download, Search, UserPlus } from "lucide-react";
 import { useState } from "react";
 
 const when = (ms: number) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(ms);
 
-export function RegistrationsTab({ rows, loading, error, published }: { rows: Registration[]; loading: boolean; error?: string; published: boolean; eventId: string }) {
+export function RegistrationsTab({ rows, loading, error, published, event }: { rows: Registration[]; loading: boolean; error?: string; published: boolean; event: EventRecord }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const term = q.trim().toLowerCase();
@@ -30,9 +32,12 @@ export function RegistrationsTab({ rows, loading, error, published }: { rows: Re
 
   return (
     <div>
-      <div className="relative max-w-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="relative w-full max-w-sm">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or phone" aria-label="Search registrations" className="h-10 w-full rounded-lg border border-line bg-white pl-10 pr-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10" />
+      </div>
+      <button type="button" onClick={() => downloadCsv(`${(event.draft.name || "event").replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/\s+/g, "-") || "event"}-registrations.csv`, registrationsCsv(rows, event.draft.customFields))} className="flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[13px] font-semibold shadow-sm transition hover:-translate-y-0.5 hover:shadow-card active:scale-[0.98]"><Download className="size-4" /> Export CSV</button>
       </div>
 
       <p className="mt-4 text-[12.5px] text-muted" aria-live="polite">{shown.length} of {rows.length} {rows.length === 1 ? "registration" : "registrations"}</p>
@@ -49,7 +54,7 @@ export function RegistrationsTab({ rows, loading, error, published }: { rows: Re
                   <span className="block truncate text-[12px] text-muted">{r.email}</span>
                 </span>
                 <span className="hidden text-[12px] text-muted sm:block">{when(r.createdAt)}</span>
-                <span className={cn("shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold", r.status === "pending" ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700")}>{r.status === "pending" ? "Pending" : "Registered"}</span>
+                <span className={cn("shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold", r.status === "pending" ? "bg-amber-50 text-amber-700" : r.status === "rejected" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700")}>{r.status === "pending" ? "Pending" : r.status === "rejected" ? "Rejected" : "Registered"}</span>
                 <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", expanded && "rotate-180")} />
               </button>
               <AnimatePresence initial={false}>

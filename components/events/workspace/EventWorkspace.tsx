@@ -13,6 +13,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, CircleSlash, ExternalLink, Loader2, Pause, Pencil, Play, Rocket, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { AccessTab } from "./AccessTab";
 import { OverviewTab } from "./OverviewTab";
 import { RegistrationsTab } from "./RegistrationsTab";
 import { SoonTab } from "./SoonTab";
@@ -107,6 +108,7 @@ function Loaded({ event }: { event: EventRecord }) {
           <button key={t} role="tab" aria-selected={tab === t} type="button" onClick={() => setTab(t)} className={cn("relative flex h-11 shrink-0 items-center gap-2 px-4 text-[13.5px] font-semibold transition-colors", tab === t ? "text-navy" : "text-muted hover:text-ink")}>
             {t}
             {t === "Registrations" && event.registered > 0 && <span className="rounded-full bg-navy/10 px-1.5 text-[11px] tabular-nums">{event.registered}</span>}
+            {t === "Access" && pending > 0 && <span className="rounded-full bg-amber-100 px-1.5 text-[11px] tabular-nums text-amber-700">{pending}</span>}
             {tab === t && <motion.span layoutId="ws-tab" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-navy" />}
           </button>
         ))}
@@ -116,8 +118,8 @@ function Loaded({ event }: { event: EventRecord }) {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={tab} role="tabpanel" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
             {tab === "Overview" && <OverviewTab event={event} registrations={rows} pending={pending} state={state} onSeeAll={() => setTab("Registrations")} />}
-            {tab === "Registrations" && <RegistrationsTab rows={rows} loading={regsLoading} error={regsError} published={published} eventId={event.id} />}
-            {tab === "Access" && <SoonTab title="Access & approval" body="Approve or reject registrations, send invitations and revoke access. Coming next." />}
+            {tab === "Registrations" && <RegistrationsTab rows={rows} loading={regsLoading} error={regsError} published={published} event={event} />}
+            {tab === "Access" && <AccessTab event={event} rows={rows} />}
             {tab === "Check-in" && <SoonTab title="Check-in" body="Issue QR tickets and scan attendees in at the door. Coming next." />}
           </motion.div>
         </AnimatePresence>
