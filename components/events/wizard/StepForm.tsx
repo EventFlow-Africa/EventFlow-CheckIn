@@ -1,12 +1,51 @@
 "use client";
 
-import { DEFAULT_FIELDS, FIELD_TYPES, HAS_OPTIONS, optionList, type CustomField, type FieldType } from "@/lib/event-form";
+import { CODE_TOKEN, DEFAULT_FIELDS, splitSuccessMessage, FIELD_TYPES, HAS_OPTIONS, optionList, type CustomField, type FieldType } from "@/lib/event-form";
 import { AnimatePresence, motion } from "framer-motion";
-import { Eye, Lock, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { Check, Field, Select, TextArea, TextInput } from "../fields";
+import { Eye, Lock, Plus, QrCode, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { Check, Field, Select, TextInput } from "../fields";
 import { FormPreview } from "./FormPreview";
 import type { StepProps } from "./StepDetails";
+
+/** Message shown after registering. The code can be moved (Insert code) but never edited: it is filled in per attendee. */
+function SuccessEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  const hasCode = value.includes(CODE_TOKEN);
+  const { before, after } = splitSuccessMessage(value);
+
+  const insert = () => {
+    const el = box.current;
+    const at = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? at;
+    // Only one code per message: inserting moves it, so any old placeholder is removed first.
+    const left = value.slice(0, at).split(CODE_TOKEN).join("");
+    const right = value.slice(end).split(CODE_TOKEN).join("");
+    onChange(left + CODE_TOKEN + right);
+    const caret = left.length + CODE_TOKEN.length;
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(caret, caret); });
+  };
+
+  return (
+    <div className="mt-7">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <label htmlFor="success-msg" className="text-[13px] font-semibold">Message after registering</label>
+        <button type="button" onClick={insert} className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-[12px] font-semibold shadow-sm transition hover:-translate-y-0.5 hover:shadow-card active:scale-[0.97]"><QrCode className="size-3.5" /> Insert code here</button>
+      </div>
+      <textarea ref={box} id="success-msg" value={value} onChange={(e) => onChange(e.target.value)} className="mt-2 min-h-28 w-full resize-y rounded-lg border border-line bg-white px-3.5 py-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10" />
+      <p className="mt-1.5 text-[12px] text-muted">
+        <code className="rounded bg-surface px-1 py-0.5 text-ink">{CODE_TOKEN}</code> is swapped for each attendee&apos;s own random QR and 8-digit code. Edit the words around it and put it where you like, but the code itself can&apos;t be changed.
+        {!hasCode && <span className="font-medium text-amber-700"> It&apos;s missing, so the code will be added after your message.</span>}
+      </p>
+      <div className="mt-3 rounded-xl bg-emerald-50 p-4 text-center">
+        <p className="mb-2 text-[10.5px] font-semibold uppercase tracking-widest text-emerald-800/60">What attendees will see</p>
+        {before && <p className="whitespace-pre-line text-[13px] font-medium text-emerald-900 [overflow-wrap:anywhere]">{before}</p>}
+        <div className="my-3 inline-flex flex-col items-center rounded-lg bg-white px-5 py-3 shadow-sm"><QrCode className="size-9 text-navy" /><span className="mt-1.5 font-mono text-lg font-bold tracking-[0.18em] text-navy">4829 1037</span></div>
+        {after && <p className="whitespace-pre-line text-[13px] font-medium text-emerald-900 [overflow-wrap:anywhere]">{after}</p>}
+      </div>
+    </div>
+  );
+}
 
 export function StepForm({ draft, set }: StepProps) {
   const [adding, setAdding] = useState(false);
@@ -80,9 +119,7 @@ export function StepForm({ draft, set }: StepProps) {
         </AnimatePresence>
       </div>
 
-      <Field label="Registration success message" className="mt-7">
-        {(a) => <TextArea {...a} className="min-h-20" value={draft.successMessage} onChange={(e) => set("successMessage", e.target.value)} />}
-      </Field>
+      <SuccessEditor value={draft.successMessage} onChange={(v) => set("successMessage", v)} />
 
       <FormPreview open={preview} onClose={() => setPreview(false)} eventName={draft.name} fields={draft.customFields} successMessage={draft.successMessage} />
     </div>

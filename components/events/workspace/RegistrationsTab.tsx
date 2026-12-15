@@ -4,6 +4,7 @@ import { LoadError } from "@/components/dashboard/LoadError";
 import { downloadCsv, registrationsCsv } from "@/lib/csv";
 import type { EventRecord } from "@/lib/event-form";
 import type { Registration } from "@/lib/registration";
+import { formatCode } from "@/lib/ticket";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Download, Search, UserPlus } from "lucide-react";
@@ -61,6 +62,7 @@ export function RegistrationsTab({ rows, loading, error, published, event }: { r
                 {expanded && (
                   <motion.dl initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden bg-surface/60 px-5 text-[13px]">
                     <div className="grid gap-1 py-3 sm:grid-cols-[160px_1fr]"><dt className="text-muted">Phone</dt><dd>{r.phone}</dd></div>
+                    {r.code && <div className="grid gap-1 border-t border-line/70 py-3 sm:grid-cols-[160px_1fr]"><dt className="text-muted">Check-in code</dt><dd className="font-mono tabular-nums">{formatCode(r.code)}</dd></div>}
                     {r.answers.map((a) => (
                       <div key={a.id} className="grid gap-1 border-t border-line/70 py-3 sm:grid-cols-[160px_1fr]"><dt className="text-muted">{a.label}</dt><dd className="[overflow-wrap:anywhere]">{a.value}</dd></div>
                     ))}

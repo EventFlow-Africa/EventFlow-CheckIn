@@ -30,7 +30,6 @@ export function StepRegistration({ draft, set, errors }: StepProps) {
 
       <div className="flex flex-col gap-4 sm:col-span-2">
         <Check label="Pause registration" checked={draft.paused} onChange={(v) => set("paused", v)} hint={draft.paused ? "New registrations are blocked until you turn this off." : undefined} />
-        <Check label="Allow more than one registration for the same attendee" checked={draft.allowDuplicates} onChange={(v) => set("allowDuplicates", v)} />
       </div>
     </div>
   );

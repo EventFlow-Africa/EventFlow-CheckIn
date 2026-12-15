@@ -1,6 +1,7 @@
 "use client";
 
 import { EVENT_TYPES, TIMEZONES, type EventDraft, type Errors } from "@/lib/event-form";
+import { CoverUpload } from "../CoverUpload";
 import { Field, Select, TextArea, TextInput } from "../fields";
 
 export type StepProps = { draft: EventDraft; set: <K extends keyof EventDraft>(key: K, value: EventDraft[K]) => void; errors: Errors };
@@ -14,9 +15,7 @@ export function StepDetails({ draft, set, errors }: StepProps) {
       <Field label="Description" optional className="sm:col-span-2">
         {(a) => <TextArea {...a} name="description" value={draft.description} onChange={(e) => set("description", e.target.value)} />}
       </Field>
-      <Field label="Cover image URL" optional error={errors.coverUrl} hint="Paste a link to an image. A cover appears on your event card." className="sm:col-span-2">
-        {(a) => <TextInput {...a} name="coverUrl" type="url" inputMode="url" placeholder="https://" value={draft.coverUrl} onChange={(e) => set("coverUrl", e.target.value)} />}
-      </Field>
+      <div className="sm:col-span-2"><CoverUpload value={draft.coverUrl} onChange={(url) => set("coverUrl", url)} error={errors.coverUrl} /></div>
       <Field label="Event start" error={errors.start}>
         {(a) => <TextInput {...a} name="start" type="datetime-local" value={draft.start} onChange={(e) => set("start", e.target.value)} />}
       </Field>
@@ -37,11 +36,11 @@ export function StepDetails({ draft, set, errors }: StepProps) {
           </Select>
         )}
       </Field>
-      <Field label={draft.type === "virtual" ? "Online location" : "Venue / online location"}>
-        {(a) => <TextInput {...a} name="venue" placeholder={draft.type === "virtual" ? "e.g. Google Meet" : "e.g. Eko Convention Centre"} value={draft.venue} onChange={(e) => set("venue", e.target.value)} />}
+      <Field label="Venue">
+        {(a) => <TextInput {...a} name="venue" placeholder="e.g. Eko Convention Centre" value={draft.venue} onChange={(e) => set("venue", e.target.value)} />}
       </Field>
       <Field label="Address" optional>
-        {(a) => <TextInput {...a} name="address" disabled={draft.type === "virtual"} value={draft.address} onChange={(e) => set("address", e.target.value)} />}
+        {(a) => <TextInput {...a} name="address" value={draft.address} onChange={(e) => set("address", e.target.value)} />}
       </Field>
     </div>
   );

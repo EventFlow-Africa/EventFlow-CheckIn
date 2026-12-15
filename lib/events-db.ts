@@ -1,7 +1,8 @@
 import { FirebaseError } from "firebase/app";
-import { addDoc, collection, doc, getDoc, increment, onSnapshot, query, serverTimestamp, updateDoc, where, writeBatch, type Unsubscribe } from "firebase/firestore";
+import { addDoc, collection, deleteField, doc, getDoc, increment, onSnapshot, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch, type Unsubscribe } from "firebase/firestore";
 import type { DashboardEvent } from "./dashboard";
 import { docToEvent, docToRecord, draftFields, draftToDoc, type EventDraft, type EventRecord } from "./event-form";
+import { newCheckinCode, newTicketToken } from "./ticket";
 import { emailDocId, toStoredAnswers, type Registration, type RegistrationInput } from "./registration";
 import { getDb } from "./firebase";
 
@@ -10,6 +11,10 @@ import { getDb } from "./firebase";
  * A top-level collection (not users/{uid}/events) so public registration pages can look an event up by id later.
  */
 const EVENTS = "events";
+const TICKETS = "tickets";
+const NOTIFICATIONS = "notifications";
+
+export type AppNotification = { id: string; eventId: string; eventName: string; type: "registration" | "full"; text: string; needsApproval: boolean; read: boolean; createdAt: number };
 
 export function dbErrorMessage(err: unknown): string {
   const code = err instanceof FirebaseError ? err.code : "";
@@ -103,14 +108,17 @@ export class RegistrationRejected extends Error {
 }
 
 /**
- * Registers an attendee: one atomic batch that adds the registration and bumps the event's counter.
- * The Firestore rules require both together, and refuse when the event is unpublished, paused, full or invite-only.
+ * Registers an attendee in one atomic batch: the registration, its public ticket, and the event's counter (+1).
+ * The Firestore rules require all three together, and refuse when the event is unpublished, paused, full or invite-only.
+ * Returns the ticket token the attendee uses to open their QR ticket.
  */
-export async function registerAttendee(event: EventRecord, input: RegistrationInput, status: "pending" | "approved"): Promise<void> {
+export async function registerAttendee(event: EventRecord, input: RegistrationInput, status: "pending" | "approved"): Promise<{ token: string; code: string }> {
   const db = needDb();
   const col = collection(db, EVENTS, event.id, "registrations");
   // One registration per email: the id is derived from the email, so a repeat is refused by the rules (no update allowed).
-  const ref = event.draft.allowDuplicates ? doc(col) : doc(col, await emailDocId(input.email));
+  const ref = doc(col, await emailDocId(input.email));
+  const token = newTicketToken();
+  const code = newCheckinCode();
   const batch = writeBatch(db);
   batch.update(doc(db, EVENTS, event.id), { registered: increment(1) });
   batch.set(ref, {
@@ -119,27 +127,118 @@ export async function registerAttendee(event: EventRecord, input: RegistrationIn
     phone: input.phone.trim(),
     answers: toStoredAnswers(event.draft.customFields, input.answers),
     status,
+    ticket: token,
+    code,
     createdAt: serverTimestamp(),
   });
+  // The public ticket holds only what the ticket page needs: no email, phone or answers.
+  batch.set(doc(db, TICKETS, token), {
+    eventId: event.id,
+    registrationId: ref.id,
+    eventName: event.draft.name,
+    attendeeName: input.name.trim(),
+    code,
+    status,
+    createdAt: serverTimestamp(),
+  });
+  // Tell the organizer. These are written in the same batch, so the rules only allow them next to a real registration.
+  const eventName = event.draft.name;
+  batch.set(doc(db, NOTIFICATIONS, token), {
+    ownerId: event.ownerId,
+    eventId: event.id,
+    eventName,
+    type: "registration",
+    text: `${input.name.trim()} registered for ${eventName}`,
+    needsApproval: status === "pending",
+    read: false,
+    createdAt: serverTimestamp(),
+  });
+  // Re-read the counter so "full" isn't announced from a stale page. A unique id each time, since a rejection can free a spot and it can fill again.
+  const fresh = await getDoc(doc(db, EVENTS, event.id)).then((s) => Number(s.data()?.registered) || 0, () => event.registered);
+  if (fresh + 1 >= (Number(event.draft.capacity) || Infinity)) {
+    batch.set(doc(db, NOTIFICATIONS, `${event.id}_full_${token}`), {
+      ownerId: event.ownerId,
+      eventId: event.id,
+      eventName,
+      type: "full",
+      text: `${eventName} is full`,
+      needsApproval: false,
+      read: false,
+      createdAt: serverTimestamp(),
+    });
+  }
   try {
     await batch.commit();
   } catch (err) {
     if (err instanceof FirebaseError && err.code === "permission-denied") throw new RegistrationRejected();
     throw err;
   }
+  return { token, code };
+}
+
+export type Ticket = { token: string; eventId: string; eventName: string; attendeeName: string; code: string; status: "pending" | "approved" | "rejected" };
+
+/** Live ticket for the attendee's ticket page. Resolves null (and stays there) when the link is wrong. */
+export function subscribeToTicket(token: string, onData: (ticket: Ticket | null) => void, onError: () => void): Unsubscribe {
+  const db = getDb();
+  if (!db) {
+    onError();
+    return () => undefined;
+  }
+  return onSnapshot(
+    doc(db, TICKETS, token),
+    (snap) => {
+      const d = snap.data();
+      onData(
+        snap.exists() && d
+          ? { token, eventId: String(d.eventId), eventName: String(d.eventName ?? ""), attendeeName: String(d.attendeeName ?? ""), code: String(d.code ?? ""), status: d.status === "pending" || d.status === "rejected" ? d.status : "approved" }
+          : null,
+      );
+    },
+    (err) => (err instanceof FirebaseError && err.code === "permission-denied" ? onData(null) : onError()),
+  );
+}
+
+export class AlreadyCheckedIn extends Error {
+  constructor() {
+    super("This person was already checked in.");
+  }
+}
+
+/** Checks someone in (or undoes it). A transaction, so two scanners can't both check in the same ticket. */
+export async function setCheckedIn(eventId: string, registrationId: string, checkedIn: boolean): Promise<void> {
+  const db = needDb();
+  const regRef = doc(db, EVENTS, eventId, "registrations", registrationId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(regRef);
+    if (!snap.exists()) throw new Error("Registration not found.");
+    const data = snap.data();
+    if (checkedIn) {
+      if (data.status !== "approved") throw new Error("Only approved registrations can be checked in.");
+      if (data.checkedInAt) throw new AlreadyCheckedIn();
+      tx.update(regRef, { checkedInAt: serverTimestamp() });
+      tx.update(doc(db, EVENTS, eventId), { checkedIn: increment(1) });
+    } else if (data.checkedInAt) {
+      tx.update(regRef, { checkedInAt: deleteField() });
+      tx.update(doc(db, EVENTS, eventId), { checkedIn: increment(-1) });
+    }
+  });
 }
 
 /**
  * Approve / reject / restore a registration. Rejecting frees the spot (counter -1); restoring a rejected one takes it back (+1).
  * Both writes go in one batch so the counter can't drift.
  */
-export async function setRegistrationStatus(eventId: string, reg: Pick<Registration, "id" | "status">, next: "pending" | "approved" | "rejected"): Promise<void> {
+export async function setRegistrationStatus(eventId: string, reg: Pick<Registration, "id" | "status" | "ticket" | "checkedInAt">, next: "pending" | "approved" | "rejected"): Promise<void> {
   if (reg.status === next) return;
   const db = needDb();
   const delta = (next === "rejected" ? -1 : 0) + (reg.status === "rejected" ? 1 : 0);
   const batch = writeBatch(db);
-  batch.update(doc(db, EVENTS, eventId, "registrations", reg.id), { status: next, reviewedAt: serverTimestamp() });
+  const unCheck = next === "rejected" && !!reg.checkedInAt; // a rejected person no longer counts as attended
+  batch.update(doc(db, EVENTS, eventId, "registrations", reg.id), { status: next, reviewedAt: serverTimestamp(), ...(unCheck ? { checkedInAt: deleteField() } : {}) });
   if (delta) batch.update(doc(db, EVENTS, eventId), { registered: increment(delta) });
+  if (reg.ticket) batch.update(doc(db, TICKETS, reg.ticket), { status: next }); // keep the attendee's ticket in step
+  if (unCheck) batch.update(doc(db, EVENTS, eventId), { checkedIn: increment(-1) });
   await batch.commit();
 }
 
@@ -161,6 +260,9 @@ export function subscribeToRegistrations(eventId: string, onData: (rows: Registr
           status: x.status === "pending" || x.status === "rejected" ? x.status : "approved",
           answers: Array.isArray(x.answers) ? (x.answers as Registration["answers"]) : [],
           createdAt: at?.toMillis?.() ?? Date.now(),
+          ticket: typeof x.ticket === "string" ? x.ticket : undefined,
+          code: typeof x.code === "string" ? x.code : undefined,
+          checkedInAt: (x.checkedInAt as { toMillis?: () => number } | undefined)?.toMillis?.(),
         };
       });
       rows.sort((a, b) => b.createdAt - a.createdAt);
@@ -168,4 +270,51 @@ export function subscribeToRegistrations(eventId: string, onData: (rows: Registr
     },
     (err) => onError(dbErrorMessage(err)),
   );
+}
+
+/** Live notifications for the signed-in organizer (newest first). */
+export function subscribeToNotifications(ownerId: string, onData: (items: AppNotification[]) => void, onError: (message: string) => void): Unsubscribe {
+  const db = getDb();
+  if (!db) return () => undefined;
+  return onSnapshot(
+    query(collection(db, NOTIFICATIONS), where("ownerId", "==", ownerId)),
+    (snap) => {
+      const items = snap.docs.map((d): AppNotification => {
+        const x = d.data({ serverTimestamps: "estimate" });
+        return {
+          id: d.id,
+          eventId: String(x.eventId ?? ""),
+          eventName: String(x.eventName ?? ""),
+          type: x.type === "full" ? "full" : "registration",
+          text: String(x.text ?? ""),
+          needsApproval: x.needsApproval === true,
+          read: x.read === true,
+          createdAt: (x.createdAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? Date.now(),
+        };
+      });
+      items.sort((a, b) => b.createdAt - a.createdAt);
+      onData(items);
+    },
+    (err) => onError(dbErrorMessage(err)),
+  );
+}
+
+export async function markNotificationsRead(ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const db = needDb();
+  for (let i = 0; i < ids.length; i += 400) {
+    const batch = writeBatch(db);
+    ids.slice(i, i + 400).forEach((id) => batch.update(doc(db, NOTIFICATIONS, id), { read: true }));
+    await batch.commit();
+  }
+}
+
+export async function deleteNotifications(ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const db = needDb();
+  for (let i = 0; i < ids.length; i += 400) {
+    const batch = writeBatch(db);
+    ids.slice(i, i + 400).forEach((id) => batch.delete(doc(db, NOTIFICATIONS, id)));
+    await batch.commit();
+  }
 }

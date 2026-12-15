@@ -1,6 +1,6 @@
 import { CREDITS, type DashboardEvent } from "./dashboard";
 
-export type EventType = "physical" | "virtual" | "hybrid";
+export type EventType = "physical" | "hybrid";
 export type AccessMode = "open" | "approval" | "invitation";
 export type FieldType = "text" | "email" | "number" | "yesno" | "dropdown" | "single" | "multiple" | "checkbox";
 
@@ -20,7 +20,6 @@ export type EventDraft = {
   regCloses: string;
   capacity: string;
   paused: boolean;
-  allowDuplicates: boolean;
   customFields: CustomField[];
   successMessage: string;
   access: AccessMode;
@@ -28,6 +27,21 @@ export type EventDraft = {
   checkinOpens: string;
   qrHours: string;
 };
+
+/** Placeholder the organizer can move around in the success message. It is replaced with each attendee's own code. */
+export const CODE_TOKEN = "{code}";
+export const DEFAULT_SUCCESS = `Your registration has been received.\n\n${CODE_TOKEN}\n\nShow this code at the entrance.`;
+
+/**
+ * Splits the success message around the code. The code is always shown: if the organizer
+ * removed the placeholder, it goes after the message. Extra placeholders are dropped.
+ */
+export function splitSuccessMessage(message: string): { before: string; after: string } {
+  const i = message.indexOf(CODE_TOKEN);
+  const clean = (t: string) => t.split(CODE_TOKEN).join("").trim();
+  if (i < 0) return { before: clean(message) || "Your registration has been received.", after: "" };
+  return { before: clean(message.slice(0, i)), after: clean(message.slice(i + CODE_TOKEN.length)) };
+}
 
 export const INITIAL_DRAFT: EventDraft = {
   name: "",
@@ -43,9 +57,8 @@ export const INITIAL_DRAFT: EventDraft = {
   regCloses: "",
   capacity: String(CREDITS.available),
   paused: false,
-  allowDuplicates: false,
   customFields: [],
-  successMessage: "Your registration has been received.",
+  successMessage: DEFAULT_SUCCESS,
   access: "open",
   isPrivate: false,
   checkinOpens: "",
@@ -73,7 +86,6 @@ export const TIMEZONES = [
 
 export const EVENT_TYPES: { value: EventType; label: string }[] = [
   { value: "physical", label: "Physical" },
-  { value: "virtual", label: "Virtual" },
   { value: "hybrid", label: "Hybrid" },
 ];
 
@@ -237,11 +249,11 @@ export function docToDraft(d: Record<string, unknown>): EventDraft {
   return {
     name: str(d.name), description: str(d.description), coverUrl: str(d.coverUrl),
     start: str(d.start), end: str(d.end), timezone: str(d.timezone) || I.timezone,
-    type: oneOf(d.type, ["physical", "virtual", "hybrid"], I.type),
+    type: oneOf(d.type, ["physical", "hybrid"], I.type) /* older "virtual" events open as physical */,
     venue: str(d.venue), address: str(d.address),
     regOpens: str(d.regOpens), regCloses: str(d.regCloses),
     capacity: str(d.capacity) || String(Number(d.capacity) || 0),
-    paused: bool(d.paused, false), allowDuplicates: bool(d.allowDuplicates, false),
+    paused: bool(d.paused, false),
     customFields: fields
       .filter((f): f is Record<string, unknown> => !!f && typeof f === "object")
       .map((f) => ({

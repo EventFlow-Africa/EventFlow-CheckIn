@@ -1,17 +1,19 @@
 "use client";
 
-import { optionList, type CustomField } from "@/lib/event-form";
+import { optionList, splitSuccessMessage, type CustomField } from "@/lib/event-form";
 import { validateRegistration, type Answers, type AnswerValue, type RegistrationInput } from "@/lib/registration";
+import { QrImage } from "@/components/ui/QrImage";
+import { formatCode, qrValue } from "@/lib/ticket";
 import { AnimatePresence, motion } from "framer-motion";
-import { CircleCheck, Clock, Loader2 } from "lucide-react";
+import { CircleCheck, Clock, ExternalLink, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Check, Field, Select, TextInput } from "./fields";
 
 type Props = {
   fields: CustomField[];
   successMessage: string;
-  /** Resolve when saved; throw an Error with a readable message to show it under the form. */
-  onSubmit: (input: RegistrationInput) => Promise<void>;
+  /** Resolve when saved (optionally with the ticket token); throw an Error with a readable message to show it under the form. */
+  onSubmit: (input: RegistrationInput) => Promise<{ token: string; code: string } | void>;
   /** Approval-required events tell the attendee their registration is waiting. */
   needsApproval?: boolean;
   /** Preview mode lets the organizer try the form without saving anything. */
@@ -54,6 +56,25 @@ function FieldError({ message }: { message?: string }) {
   );
 }
 
+/** The organizer's message with the attendee's own code (QR + number) at the spot they chose. */
+function SuccessMessage({ message, ticket }: { message: string; ticket: { token: string; code: string } | null }) {
+  const { before, after } = splitSuccessMessage(message);
+  const text = "whitespace-pre-line text-sm font-medium text-emerald-900 [overflow-wrap:anywhere]";
+  return (
+    <div className="mt-3">
+      {before && <p className={text}>{before}</p>}
+      {ticket && (
+        <div className="my-5 flex flex-col items-center">
+          <div className="rounded-xl bg-white p-3 shadow-sm"><QrImage value={qrValue(ticket.token)} size={170} label="Your QR ticket" /></div>
+          <p className="mt-3 text-[11px] font-semibold uppercase tracking-widest text-emerald-800/70">Your check-in code</p>
+          <p className="mt-1 font-mono text-[1.7rem] font-bold tracking-[0.18em] text-navy tabular-nums">{formatCode(ticket.code)}</p>
+        </div>
+      )}
+      {after && <p className={text}>{after}</p>}
+    </div>
+  );
+}
+
 /** The attendee-facing registration form: used on the public page and in the organizer's preview. */
 export function RegistrationForm({ fields, successMessage, onSubmit, needsApproval, allowAnother }: Props) {
   const [base, setBase] = useState({ name: "", email: "", phone: "" });
@@ -62,10 +83,11 @@ export function RegistrationForm({ fields, successMessage, onSubmit, needsApprov
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const [done, setDone] = useState(false);
+  const [ticket, setTicket] = useState<{ token: string; code: string } | null>(null);
 
   const clear = (key: string) => setErrors((e) => (e[key] ? { ...e, [key]: "" } : e));
   const setAnswer = (id: string, v: AnswerValue) => { setAnswers((a) => ({ ...a, [id]: v })); clear(id); };
-  const reset = () => { setBase({ name: "", email: "", phone: "" }); setAnswers({}); setErrors({}); setFailure(""); setDone(false); };
+  const reset = () => { setBase({ name: "", email: "", phone: "" }); setAnswers({}); setErrors({}); setFailure(""); setDone(false); setTicket(null); };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,7 +104,7 @@ export function RegistrationForm({ fields, successMessage, onSubmit, needsApprov
     setBusy(true);
     setFailure("");
     try {
-      await onSubmit(input);
+      setTicket((await onSubmit(input)) || null);
       setDone(true);
     } catch (err) {
       setFailure(err instanceof Error ? err.message : "Something went wrong. Please try again.");
@@ -98,9 +120,12 @@ export function RegistrationForm({ fields, successMessage, onSubmit, needsApprov
           <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 15, delay: 0.1 }} className="inline-block">
             <CircleCheck className="mx-auto size-10 text-emerald-600" />
           </motion.span>
-          <p className="mt-3 text-sm font-semibold text-emerald-800">{successMessage.trim() || "Your registration has been received."}</p>
+          <SuccessMessage message={successMessage} ticket={needsApproval ? null : ticket} />
           {needsApproval && (
-            <p className="mx-auto mt-3 flex max-w-xs items-center justify-center gap-1.5 text-[12.5px] text-emerald-800/80"><Clock className="size-3.5 shrink-0" /> The organizer reviews each registration. You&apos;ll hear back once yours is approved.</p>
+            <p className="mx-auto mt-3 flex max-w-xs items-center justify-center gap-1.5 text-[12.5px] text-emerald-800/80"><Clock className="size-3.5 shrink-0" /> The organizer reviews each registration. Your code and QR appear on the page below once you&apos;re approved.</p>
+          )}
+          {ticket && !allowAnother && (
+            <a href={`/t/${ticket.token}`} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-navy hover:underline"><ExternalLink className="size-3.5" /> {needsApproval ? "Track your registration" : "Open your ticket"}</a>
           )}
           {allowAnother && <button type="button" onClick={reset} className="mt-4 text-[13px] font-semibold text-navy hover:underline">Try again</button>}
         </motion.div>

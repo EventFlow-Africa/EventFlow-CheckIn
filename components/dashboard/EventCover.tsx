@@ -1,3 +1,4 @@
+import { cldUrl } from "@/lib/cloudinary";
 import { useMemo } from "react";
 
 function rng(seed: number) {
@@ -39,7 +40,7 @@ export function EventCover({ seed, src, alt = "" }: EventCoverProps) {
 
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={alt} className="size-full object-cover transition-transform duration-700 group-hover:scale-105" />;
+    return <img src={cldUrl(src, "c_limit,w_1200,f_auto,q_auto")} alt={alt} className="size-full object-cover transition-transform duration-700 group-hover:scale-105" />;
   }
 
   return (

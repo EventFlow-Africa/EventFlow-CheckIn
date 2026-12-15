@@ -11,7 +11,7 @@ export function FormPreview({ open, onClose, eventName, fields, successMessage }
   return (
     <Modal open={open} onClose={onClose} title={eventName.trim() || "Your event"} description="Preview of your registration form. Nothing is saved.">
       <div className="mt-5">
-        {open && <RegistrationForm fields={fields} successMessage={successMessage} allowAnother onSubmit={async () => undefined} />}
+        {open && <RegistrationForm fields={fields} successMessage={successMessage} allowAnother onSubmit={async () => ({ token: "0123456789abcdef0123456789abcdef", code: "48291037" })} />}
       </div>
     </Modal>
   );

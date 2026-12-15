@@ -151,7 +151,9 @@ export async function signOutUser(): Promise<void> {
   }
 }
 
-export async function updateDisplayName(name: string): Promise<void> {
+/** Saves the account's name and photo (photo URL is a Cloudinary link; empty string removes it). */
+export async function updateAccountProfile(profile: { name: string; photoUrl: string }): Promise<void> {
   const user = getFirebaseAuth()?.currentUser;
-  if (user) await updateProfile(user, { displayName: name });
+  if (!user) throw new Error("Please sign in again.");
+  await updateProfile(user, { displayName: profile.name, photoURL: profile.photoUrl || null });
 }

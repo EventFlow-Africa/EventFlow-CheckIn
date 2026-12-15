@@ -1,5 +1,5 @@
 {
-  "name": "checkin",
+  "name": "eventflow-checkin",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -9,18 +9,21 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@fontsource/dela-gothic-one": "^5.3.1",
     "@fontsource-variable/noto-sans": "^5.3.1",
+    "@fontsource/dela-gothic-one": "^5.3.1",
     "firebase": "^13.5.0",
     "framer-motion": "^15.0.2",
-    "lucide-react": "^1.91.0",
+    "jsqr": "^1.4.0",
+    "lucide-react": "^1.90.0",
     "next": "16.5.1",
+    "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

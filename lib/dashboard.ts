@@ -115,9 +115,3 @@ export const REGISTRATION_SOURCES = [
   { id: "forms", name: "EventFlow Forms" },
   { id: "crm", name: "EventFlow CRM" },
 ] as const;
-
-export const NOTIFICATIONS = [
-  { id: "n1", title: "Wedding: 1 guest checked in", time: "Just now" },
-  { id: "n2", title: "You have 20 attendee credits available", time: "Today" },
-  { id: "n3", title: "Demo workspace is in sample mode", time: "Today" },
-];

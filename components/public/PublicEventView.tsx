@@ -2,6 +2,7 @@
 
 import { EventCover } from "@/components/dashboard/EventCover";
 import { RegistrationForm } from "@/components/events/RegistrationForm";
+import { cldUrl } from "@/lib/cloudinary";
 import { Logo } from "@/components/ui/Logo";
 import { EVENT_TYPES, formatWhen, type EventRecord } from "@/lib/event-form";
 import { getPublicEvent, registerAttendee } from "@/lib/events-db";
@@ -76,14 +77,20 @@ function EventPage({ event }: { event: EventRecord }) {
   const d = event.draft;
   const state = registrationState({ ...d, status: event.status, registered: event.registered });
   const spots = Math.max(0, (Number(d.capacity) || 0) - event.registered);
-  const place = d.type === "virtual" ? "Online event" : [d.venue, d.address].filter(Boolean).join(", ") || "Venue to be announced";
+  const place = [d.venue, d.address].filter(Boolean).join(", ") || "Venue to be announced";
   const typeLabel = EVENT_TYPES.find((t) => t.value === d.type)?.label;
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: "easeOut" }}>
-      <div className="relative aspect-[16/6] overflow-hidden rounded-2xl bg-night">
-        <EventCover seed={[...d.name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7)} src={d.coverUrl || undefined} alt="" />
-      </div>
+      {d.coverUrl ? (
+        // The organizer's photo at its own proportions: full width, height follows the image, nothing is cropped.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={cldUrl(d.coverUrl, "c_limit,w_1600,f_auto,q_auto")} alt="" className="block h-auto w-full rounded-2xl" />
+      ) : (
+        <div className="relative aspect-[16/6] overflow-hidden rounded-2xl bg-night">
+          <EventCover seed={[...d.name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7)} alt="" />
+        </div>
+      )}
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_400px]">
         <section>
@@ -113,7 +120,7 @@ function EventPage({ event }: { event: EventRecord }) {
                   needsApproval={d.access === "approval"}
                   onSubmit={async (input) => {
                     // No refetch afterwards: the success message must stay on screen even if that was the last spot.
-                    await registerAttendee(event, input, d.access === "approval" ? "pending" : "approved");
+                    return registerAttendee(event, input, d.access === "approval" ? "pending" : "approved");
                   }}
                 />
               </div>

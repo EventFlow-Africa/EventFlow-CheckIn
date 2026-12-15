@@ -19,7 +19,7 @@ export function OverviewTab({ event, registrations, pending, state, onSeeAll }: 
     ["Registration", `${d.regOpens ? formatWhen(d.regOpens, d.timezone) : "Opens when published"}${d.regCloses ? ` to ${formatWhen(d.regCloses, d.timezone)}` : ""}`],
     ["Access", ACCESS[d.access] + (d.isPrivate ? " · Private" : "")],
     ["Form", `3 default fields + ${d.customFields.length} custom`],
-    ["Duplicates", d.allowDuplicates ? "Same email can register more than once" : "One registration per email"],
+    ["Duplicates", "One registration per email"],
   ];
 
   return (

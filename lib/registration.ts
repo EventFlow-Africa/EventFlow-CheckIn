@@ -16,6 +16,12 @@ export type Registration = {
   status: RegistrationStatus;
   answers: StoredAnswer[];
   createdAt: number;
+  /** Ticket token (absent on registrations made before tickets existed). */
+  ticket?: string;
+  /** 8-digit check-in code shown to the attendee. */
+  code?: string;
+  /** When they were checked in, if they have been. */
+  checkedInAt?: number;
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

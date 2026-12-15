@@ -13,10 +13,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, CircleSlash, ExternalLink, Loader2, Pause, Pencil, Play, Rocket, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { CheckInTab } from "./CheckInTab";
 import { AccessTab } from "./AccessTab";
 import { OverviewTab } from "./OverviewTab";
 import { RegistrationsTab } from "./RegistrationsTab";
-import { SoonTab } from "./SoonTab";
 
 const TABS = ["Overview", "Registrations", "Access", "Check-in"] as const;
 type Tab = (typeof TABS)[number];
@@ -120,7 +120,7 @@ function Loaded({ event }: { event: EventRecord }) {
             {tab === "Overview" && <OverviewTab event={event} registrations={rows} pending={pending} state={state} onSeeAll={() => setTab("Registrations")} />}
             {tab === "Registrations" && <RegistrationsTab rows={rows} loading={regsLoading} error={regsError} published={published} event={event} />}
             {tab === "Access" && <AccessTab event={event} rows={rows} />}
-            {tab === "Check-in" && <SoonTab title="Check-in" body="Issue QR tickets and scan attendees in at the door. Coming next." />}
+            {tab === "Check-in" && <CheckInTab event={event} rows={rows} loading={regsLoading} error={regsError} />}
           </motion.div>
         </AnimatePresence>
       </div>

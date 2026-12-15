@@ -15,9 +15,9 @@ export function registrationsCsv(rows: Registration[], fields: CustomField[]): s
   const cols = fields.map((f) => ({ id: f.id, label: f.label }));
   for (const r of rows) for (const a of r.answers) if (!cols.some((c) => c.id === a.id)) cols.push({ id: a.id, label: a.label });
 
-  const head = ["Name", "Email", "Phone", "Status", "Registered at (UTC)", ...cols.map((c) => c.label)];
+  const head = ["Name", "Email", "Phone", "Status", "Check-in code", "Checked in at (UTC)", "Registered at (UTC)", ...cols.map((c) => c.label)];
   const lines = rows.map((r) => [
-    r.name, r.email, r.phone, STATUS[r.status], new Date(r.createdAt).toISOString().replace("T", " ").slice(0, 19),
+    r.name, r.email, r.phone, STATUS[r.status], r.code ?? "", r.checkedInAt ? new Date(r.checkedInAt).toISOString().replace("T", " ").slice(0, 19) : "", new Date(r.createdAt).toISOString().replace("T", " ").slice(0, 19),
     ...cols.map((c) => r.answers.find((a) => a.id === c.id)?.value ?? ""),
   ]);
   // BOM so Excel reads UTF-8 names correctly.

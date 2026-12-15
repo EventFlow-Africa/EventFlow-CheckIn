@@ -7,7 +7,7 @@ import { type Profile, type ScenarioId } from "@/lib/dashboard";
 import { signOutUser } from "@/lib/auth";
 import { LINKS } from "@/lib/content";
 import { useRouter } from "next/navigation";
-import { useProfile } from "@/lib/profile-store";
+import { updateAccountProfile } from "@/lib/auth";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ConnectEventModal } from "./ConnectEventModal";
 
@@ -19,7 +19,8 @@ type DashboardContextValue = {
   scenario: ScenarioId;
   setScenario: (id: ScenarioId) => void;
   profile: Profile;
-  saveProfile: (profile: Profile) => void;
+  /** Saves to the Firebase account, so it follows the organizer across devices. */
+  saveProfile: (profile: Profile) => Promise<void>;
   signOut: () => void;
 };
 
@@ -37,18 +38,23 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
   const [scenario, setScenario] = useState<ScenarioId>("active");
-  const { user } = useAuth();
+  const { user, rev, refreshUser } = useAuth();
   const router = useRouter();
-  const [stored, saveProfile] = useProfile();
+  const saveProfile = useCallback(async (next: Profile) => {
+    await updateAccountProfile(next);
+    refreshUser();
+  }, [refreshUser]);
   const signOut = useCallback(() => {
     void signOutUser().then(() => router.replace(LINKS.signIn));
   }, [router]);
   const profile = useMemo<Profile>(
     () => ({
-      name: stored?.name || user?.displayName || user?.email?.split("@")[0] || "Organizer",
-      photoUrl: stored ? stored.photoUrl : (user?.photoURL ?? ""),
+      name: user?.displayName || user?.email?.split("@")[0] || "Organizer",
+      photoUrl: user?.photoURL ?? "",
     }),
-    [stored, user],
+    // `rev` changes after a profile save, because Firebase updates the same user object in place.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [user, rev],
   );
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

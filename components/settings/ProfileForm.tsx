@@ -3,7 +3,7 @@
 import { Avatar } from "@/components/dashboard/Avatar";
 import { useDashboard } from "@/components/dashboard/DashboardProvider";
 import { Field, TextInput } from "@/components/events/fields";
-import { updateDisplayName } from "@/lib/auth";
+import { isCloudinaryConfigured, uploadImage } from "@/lib/cloudinary";
 import { ACCEPTED_IMAGES, checkImage, toSquareAvatar } from "@/lib/image";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
@@ -17,7 +17,9 @@ export function ProfileForm() {
   const shake = useAnimationControls();
   const fileInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(profile.name);
-  const [photo, setPhoto] = useState(profile.photoUrl);
+  const [photo, setPhoto] = useState(profile.photoUrl); // what the avatar shows: the saved URL, or a local preview
+  const [pending, setPending] = useState<Blob | null>(null); // a newly picked photo, uploaded when you press Save
+  const [progress, setProgress] = useState(0);
   const [nameError, setNameError] = useState("");
   const [photoError, setPhotoError] = useState("");
   const [processing, setProcessing] = useState(false);
@@ -25,6 +27,7 @@ export function ProfileForm() {
   const [status, setStatus] = useState<Status>("idle");
 
   const dirty = name.trim() !== profile.name || photo !== profile.photoUrl;
+  const clearPreview = () => setPhoto((p) => { if (p.startsWith("blob:")) URL.revokeObjectURL(p); return ""; });
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -33,7 +36,9 @@ export function ProfileForm() {
     setPhotoError("");
     setProcessing(true);
     try {
-      setPhoto(await toSquareAvatar(file));
+      const square = await toSquareAvatar(file);
+      setPhoto((old) => { if (old.startsWith("blob:")) URL.revokeObjectURL(old); return URL.createObjectURL(square); });
+      setPending(square);
     } catch {
       setPhotoError("We couldn't read that image. Try another one.");
     } finally {
@@ -52,10 +57,20 @@ export function ProfileForm() {
       return;
     }
     if (!dirty) return notify("No changes to save.");
+    if (pending && !isCloudinaryConfigured) return setPhotoError("Photo uploads aren't set up yet. Add your Cloudinary keys (see .env.example).");
     setStatus("saving");
-    await new Promise((r) => setTimeout(r, 700)); // TODO: upload the photo to your storage and send the profile to your API here.
-    saveProfile({ name: name.trim(), photoUrl: photo });
-    void updateDisplayName(name.trim()).catch(() => undefined); // keeps the Firebase account name in step
+    setProgress(0);
+    try {
+      const photoUrl = pending ? await uploadImage(pending, "avatar", setProgress) : photo;
+      await saveProfile({ name: name.trim(), photoUrl });
+      if (photo.startsWith("blob:")) URL.revokeObjectURL(photo);
+      setPhoto(photoUrl);
+      setPending(null);
+    } catch (err) {
+      setStatus("idle");
+      setPhotoError(err instanceof Error ? err.message : "We couldn't save your profile. Please try again.");
+      return;
+    }
     setStatus("saved");
     notify("Profile saved.");
     setTimeout(() => setStatus("idle"), 1800);
@@ -91,7 +106,7 @@ export function ProfileForm() {
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.9 }}
-                  onClick={() => { setPhoto(""); setPhotoError(""); }}
+                  onClick={() => { clearPreview(); setPending(null); setPhotoError(""); }}
                   className="flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] font-semibold text-red-600 transition hover:bg-red-50"
                 >
                   <Trash2 className="size-4" /> Remove
@@ -123,7 +138,7 @@ export function ProfileForm() {
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.span key={status} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.15 }} className="flex items-center gap-2">
-            {status === "saving" && <><Loader2 className="size-4 animate-spin" /> Saving…</>}
+            {status === "saving" && <><Loader2 className="size-4 animate-spin" /> {pending && progress > 0 && progress < 100 ? `Uploading ${progress}%` : "Saving…"}</>}
             {status === "saved" && <><Check className="size-4" /> Saved</>}
             {status === "idle" && "Save profile"}
           </motion.span>
