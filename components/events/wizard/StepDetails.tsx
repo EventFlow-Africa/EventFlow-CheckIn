@@ -1,6 +1,6 @@
 "use client";
 
-import { EVENT_TYPES, TIMEZONES, type EventDraft, type Errors } from "@/lib/event-form";
+import { TIMEZONES, type EventDraft, type Errors } from "@/lib/event-form";
 import { CoverUpload } from "../CoverUpload";
 import { Field, Select, TextArea, TextInput } from "../fields";
 
@@ -16,11 +16,8 @@ export function StepDetails({ draft, set, errors }: StepProps) {
         {(a) => <TextArea {...a} name="description" value={draft.description} onChange={(e) => set("description", e.target.value)} />}
       </Field>
       <div className="sm:col-span-2"><CoverUpload value={draft.coverUrl} onChange={(url) => set("coverUrl", url)} error={errors.coverUrl} /></div>
-      <Field label="Event start" error={errors.start}>
-        {(a) => <TextInput {...a} name="start" type="datetime-local" value={draft.start} onChange={(e) => set("start", e.target.value)} />}
-      </Field>
-      <Field label="Event end" error={errors.end}>
-        {(a) => <TextInput {...a} name="end" type="datetime-local" min={draft.start || undefined} value={draft.end} onChange={(e) => set("end", e.target.value)} />}
+      <Field label="Check-in date and time" error={errors.checkinOpens} hint="When guests start arriving. The 1-hour reminder email is timed from this.">
+        {(a) => <TextInput {...a} name="checkinOpens" type="datetime-local" value={draft.checkinOpens} onChange={(e) => set("checkinOpens", e.target.value)} />}
       </Field>
       <Field label="Timezone">
         {(a) => (
@@ -29,17 +26,10 @@ export function StepDetails({ draft, set, errors }: StepProps) {
           </Select>
         )}
       </Field>
-      <Field label="Event type">
-        {(a) => (
-          <Select {...a} value={draft.type} onChange={(e) => set("type", e.target.value as EventDraft["type"])}>
-            {EVENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </Select>
-        )}
-      </Field>
-      <Field label="Venue">
+      <Field label="Venue" error={errors.venue}>
         {(a) => <TextInput {...a} name="venue" placeholder="e.g. Eko Convention Centre" value={draft.venue} onChange={(e) => set("venue", e.target.value)} />}
       </Field>
-      <Field label="Address" optional>
+      <Field label="Address" hint="Guests get a Google Maps link built from the venue and address.">
         {(a) => <TextInput {...a} name="address" value={draft.address} onChange={(e) => set("address", e.target.value)} />}
       </Field>
     </div>

@@ -4,7 +4,7 @@ import { EventCover } from "@/components/dashboard/EventCover";
 import { RegistrationForm } from "@/components/events/RegistrationForm";
 import { cldUrl } from "@/lib/cloudinary";
 import { Logo } from "@/components/ui/Logo";
-import { EVENT_TYPES, formatWhen, type EventRecord } from "@/lib/event-form";
+import { confirmationMessage, formatWhen, type EventRecord } from "@/lib/event-form";
 import { getPublicEvent, registerAttendee } from "@/lib/events-db";
 import { registrationState, type RegistrationState } from "@/lib/registration";
 import { motion } from "framer-motion";
@@ -78,7 +78,6 @@ function EventPage({ event }: { event: EventRecord }) {
   const state = registrationState({ ...d, status: event.status, registered: event.registered });
   const spots = Math.max(0, (Number(d.capacity) || 0) - event.registered);
   const place = [d.venue, d.address].filter(Boolean).join(", ") || "Venue to be announced";
-  const typeLabel = EVENT_TYPES.find((t) => t.value === d.type)?.label;
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: "easeOut" }}>
@@ -94,10 +93,9 @@ function EventPage({ event }: { event: EventRecord }) {
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_400px]">
         <section>
-          {typeLabel && <span className="rounded-md bg-navy/8 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-navy">{typeLabel}</span>}
           <h1 className="display mt-4 text-[1.9rem] sm:text-[2.4rem]">{d.name || "Untitled event"}</h1>
           <ul className="mt-5 space-y-3 text-[14px]">
-            <li className="flex items-start gap-3"><CalendarDays className="mt-0.5 size-4 shrink-0 text-navy" /><span>{formatWhen(d.start, d.timezone) || "Date to be announced"}{d.end && <span className="text-muted"> to {formatWhen(d.end, d.timezone)}</span>}</span></li>
+            <li className="flex items-start gap-3"><CalendarDays className="mt-0.5 size-4 shrink-0 text-navy" /><span>{formatWhen(d.checkinOpens, d.timezone) || "Date to be announced"}</span></li>
             <li className="flex items-start gap-3"><MapPin className="mt-0.5 size-4 shrink-0 text-navy" /><span>{place}</span></li>
             {state === "open" && <li className="flex items-start gap-3"><Users className="mt-0.5 size-4 shrink-0 text-navy" /><span>{spots} {spots === 1 ? "spot" : "spots"} left</span></li>}
           </ul>
@@ -116,7 +114,7 @@ function EventPage({ event }: { event: EventRecord }) {
               <div className="mt-5">
                 <RegistrationForm
                   fields={d.customFields}
-                  successMessage={d.successMessage}
+                  successMessage={confirmationMessage(d.emails, d.name, formatWhen(d.checkinOpens, d.timezone))}
                   needsApproval={d.access === "approval"}
                   onSubmit={async (input) => {
                     // No refetch afterwards: the success message must stay on screen even if that was the last spot.

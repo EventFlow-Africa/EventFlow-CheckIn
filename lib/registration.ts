@@ -69,7 +69,7 @@ export async function emailDocId(email: string): Promise<string> {
 
 export type RegistrationState = "open" | "unpublished" | "invite-only" | "paused" | "not-yet" | "closed" | "full";
 
-type Gate = Pick<EventDraft, "access" | "paused" | "regOpens" | "regCloses" | "end" | "timezone" | "capacity"> & { status: string; registered: number };
+type Gate = Pick<EventDraft, "access" | "paused" | "regOpens" | "regCloses" | "timezone" | "capacity"> & { status: string; registered: number };
 
 /** Can this event take registrations right now? The Firestore rules enforce status, pause, access and capacity again. */
 export function registrationState(ev: Gate, now = Date.now()): RegistrationState {
@@ -80,8 +80,6 @@ export function registrationState(ev: Gate, now = Date.now()): RegistrationState
   if (opens !== null && now < opens) return "not-yet";
   const closes = ev.regCloses ? zonedInstant(ev.regCloses, ev.timezone) : null;
   if (closes !== null && now > closes) return "closed";
-  const ends = ev.end ? zonedInstant(ev.end, ev.timezone) : null;
-  if (ends !== null && now > ends) return "closed";
   if (ev.registered >= (Number(ev.capacity) || 0)) return "full";
   return "open";
 }

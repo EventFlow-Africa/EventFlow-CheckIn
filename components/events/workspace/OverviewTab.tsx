@@ -1,7 +1,7 @@
 "use client";
 
 import { StatCard } from "@/components/dashboard/StatCard";
-import { EVENT_TYPES, formatWhen, type EventRecord } from "@/lib/event-form";
+import { formatWhen, type EventRecord } from "@/lib/event-form";
 import { pct } from "@/lib/dashboard";
 import type { Registration, RegistrationState } from "@/lib/registration";
 import { CalendarCheck, Clock, ScanLine, Users } from "lucide-react";
@@ -14,8 +14,8 @@ export function OverviewTab({ event, registrations, pending, state, onSeeAll }: 
   const capacity = Number(d.capacity) || 0;
   const left = Math.max(0, capacity - event.registered);
   const rows: [string, string][] = [
-    ["When", formatWhen(d.start, d.timezone) ? `${formatWhen(d.start, d.timezone)}${d.end ? ` to ${formatWhen(d.end, d.timezone)}` : ""}` : "Not set"],
-    ["Where", [EVENT_TYPES.find((t) => t.value === d.type)?.label, d.venue, d.address].filter(Boolean).join(" · ") || "Not set"],
+    ["Check-in", formatWhen(d.checkinOpens, d.timezone) || "Not set"],
+    ["Where", [d.venue, d.address].filter(Boolean).join(" · ") || "Not set"],
     ["Registration", `${d.regOpens ? formatWhen(d.regOpens, d.timezone) : "Opens when published"}${d.regCloses ? ` to ${formatWhen(d.regCloses, d.timezone)}` : ""}`],
     ["Access", ACCESS[d.access] + (d.isPrivate ? " · Private" : "")],
     ["Form", `3 default fields + ${d.customFields.length} custom`],

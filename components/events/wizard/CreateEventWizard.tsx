@@ -17,6 +17,7 @@ import { StepAccess } from "./StepAccess";
 import { StepDetails } from "./StepDetails";
 import { StepForm } from "./StepForm";
 import { StepRegistration } from "./StepRegistration";
+import { StepEmails } from "./StepEmails";
 import { StepReview } from "./StepReview";
 
 type Busy = "idle" | "draft" | "publish" | "done";
@@ -156,7 +157,8 @@ export function CreateEventWizard({ edit }: { edit?: EditProps }) {
                 {step === 1 && <StepRegistration {...props} />}
                 {step === 2 && <StepForm {...props} />}
                 {step === 3 && <StepAccess {...props} />}
-                {step === 4 && <StepReview draft={draft} onEdit={(s) => goTo(s)} />}
+                {step === 4 && <StepEmails {...props} />}
+                {step === 5 && <StepReview draft={draft} onEdit={(s) => goTo(s)} />}
               </motion.div>
             </AnimatePresence>
           </div>

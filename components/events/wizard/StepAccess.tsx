@@ -1,7 +1,7 @@
 "use client";
 
 import { ACCESS_MODES } from "@/lib/event-form";
-import { Check, Field, TextInput } from "../fields";
+import { Check } from "../fields";
 import type { StepProps } from "./StepDetails";
 
 const HINTS = {
@@ -10,7 +10,7 @@ const HINTS = {
   invitation: "Only people you invite can register.",
 } as const;
 
-export function StepAccess({ draft, set, errors }: StepProps) {
+export function StepAccess({ draft, set }: StepProps) {
   return (
     <div className="space-y-6">
       <fieldset>
@@ -27,13 +27,6 @@ export function StepAccess({ draft, set, errors }: StepProps) {
       </fieldset>
 
       <Check label="Private event" checked={draft.isPrivate} onChange={(v) => set("isPrivate", v)} hint={draft.isPrivate ? "Hidden from public listings. Only people with the link can find it." : undefined} />
-
-      <Field label="Check-in opens" optional>
-        {(a) => <TextInput {...a} name="checkinOpens" type="datetime-local" value={draft.checkinOpens} onChange={(e) => set("checkinOpens", e.target.value)} />}
-      </Field>
-      <Field label="QR activation hours before event" error={errors.qrHours} hint="Attendee QR codes become active this many hours before the event starts.">
-        {(a) => <TextInput {...a} name="qrHours" type="number" inputMode="numeric" min={1} max={720} value={draft.qrHours} onChange={(e) => set("qrHours", e.target.value)} />}
-      </Field>
     </div>
   );
 }
