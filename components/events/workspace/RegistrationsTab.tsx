@@ -7,7 +7,8 @@ import type { Registration } from "@/lib/registration";
 import { formatCode } from "@/lib/ticket";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Download, Search, UserPlus } from "lucide-react";
+import { ImportCsvModal } from "../ImportCsvModal";
+import { ChevronDown, Download, Search, Upload, UserPlus } from "lucide-react";
 import { useState } from "react";
 
 const when = (ms: number) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(ms);
@@ -15,6 +16,7 @@ const when = (ms: number) => new Intl.DateTimeFormat("en-GB", { day: "numeric", 
 export function RegistrationsTab({ rows, loading, error, published, event }: { rows: Registration[]; loading: boolean; error?: string; published: boolean; event: EventRecord }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
   const term = q.trim().toLowerCase();
   const shown = term ? rows.filter((r) => [r.name, r.email, r.phone].some((v) => v.toLowerCase().includes(term))) : rows;
 
@@ -27,6 +29,8 @@ export function RegistrationsTab({ rows, loading, error, published, event }: { r
         <span className="grid size-11 place-items-center rounded-2xl bg-navy/8 text-navy"><UserPlus className="size-5" /></span>
         <p className="mt-4 text-sm font-semibold">No registrations yet</p>
         <p className="mt-1.5 max-w-sm text-[13px] text-muted">{published ? "They'll appear here the moment someone registers." : "Publish the event and share your link to start collecting registrations."}</p>
+        <button type="button" onClick={() => setImporting(true)} className="mt-5 flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[13px] font-semibold shadow-sm transition hover:-translate-y-0.5 hover:shadow-card active:scale-[0.98]"><Upload className="size-4" /> Import a guest list (CSV)</button>
+        <ImportCsvModal open={importing} onClose={() => setImporting(false)} eventId={event.id} />
       </div>
     );
   }
@@ -38,8 +42,12 @@ export function RegistrationsTab({ rows, loading, error, published, event }: { r
         <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or phone" aria-label="Search registrations" className="h-10 w-full rounded-lg border border-line bg-white pl-10 pr-3 text-sm outline-none transition focus:border-navy focus:ring-4 focus:ring-navy/10" />
       </div>
+      <div className="flex gap-2">
+      <button type="button" onClick={() => setImporting(true)} className="flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[13px] font-semibold shadow-sm transition hover:-translate-y-0.5 hover:shadow-card active:scale-[0.98]"><Upload className="size-4" /> Import CSV</button>
       <button type="button" onClick={() => downloadCsv(`${(event.draft.name || "event").replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/\s+/g, "-") || "event"}-registrations.csv`, registrationsCsv(rows, event.draft.customFields))} className="flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-[13px] font-semibold shadow-sm transition hover:-translate-y-0.5 hover:shadow-card active:scale-[0.98]"><Download className="size-4" /> Export CSV</button>
       </div>
+      </div>
+      <ImportCsvModal open={importing} onClose={() => setImporting(false)} eventId={event.id} />
 
       <p className="mt-4 text-[12.5px] text-muted" aria-live="polite">{shown.length} of {rows.length} {rows.length === 1 ? "registration" : "registrations"}</p>
 

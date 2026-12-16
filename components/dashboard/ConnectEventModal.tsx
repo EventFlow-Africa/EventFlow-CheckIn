@@ -3,14 +3,16 @@
 import { REGISTRATION_SOURCES } from "@/lib/dashboard";
 import { motion } from "framer-motion";
 import { ArrowRight, FileSpreadsheet } from "lucide-react";
-import { useDashboard } from "./DashboardProvider";
+import { ImportCsvModal } from "@/components/events/ImportCsvModal";
+import { useState } from "react";
 import { Modal } from "./Modal";
 
 export function ConnectEventModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { notify } = useDashboard();
+  const [importing, setImporting] = useState(false);
 
   return (
-    <Modal open={open} onClose={onClose} title="Connect an Event" description="Choose a registration source.">
+    <>
+    <Modal open={open && !importing} onClose={onClose} title="Connect an Event" description="Choose a registration source.">
       <ul className="mt-6">
         {REGISTRATION_SOURCES.map((source, i) => (
           <motion.li
@@ -32,15 +34,14 @@ export function ConnectEventModal({ open, onClose }: { open: boolean; onClose: (
       </ul>
       <button
         type="button"
-        onClick={() => {
-          notify("CSV import is coming soon.");
-          onClose();
-        }}
+        onClick={() => setImporting(true)}
         className="group mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-line bg-white text-[13px] font-semibold shadow-sm transition hover:-translate-y-0.5 hover:border-navy/30 hover:shadow-card active:scale-[0.99]"
       >
         <FileSpreadsheet className="size-4" /> Import CSV into an event
         <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
       </button>
     </Modal>
+    <ImportCsvModal open={open && importing} onClose={() => { setImporting(false); onClose(); }} />
+    </>
   );
 }

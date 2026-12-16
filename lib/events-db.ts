@@ -2,6 +2,7 @@ import { FirebaseError } from "firebase/app";
 import { addDoc, collection, deleteField, doc, getDoc, increment, onSnapshot, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch, type Unsubscribe } from "firebase/firestore";
 import type { DashboardEvent } from "./dashboard";
 import { docToEvent, docToRecord, draftFields, draftToDoc, type EventDraft, type EventRecord } from "./event-form";
+import type { ImportRow } from "./csv-import";
 import { newCheckinCode, newTicketToken } from "./ticket";
 import { emailDocId, toStoredAnswers, type Registration, type RegistrationInput } from "./registration";
 import { getDb } from "./firebase";
@@ -317,4 +318,38 @@ export async function deleteNotifications(ids: string[]): Promise<void> {
     ids.slice(i, i + 400).forEach((id) => batch.delete(doc(db, NOTIFICATIONS, id)));
     await batch.commit();
   }
+}
+
+/**
+ * Imports a guest list as approved registrations with tickets and codes, in batches of 200 people
+ * (two documents each, plus the counter). Only the event's owner can do this (see the rules).
+ * Returns how many were imported before any failure.
+ */
+export async function importAttendees(event: EventRecord, rows: ImportRow[], onProgress?: (done: number) => void): Promise<number> {
+  const db = needDb();
+  const col = collection(db, EVENTS, event.id, "registrations");
+  let done = 0;
+  for (let i = 0; i < rows.length; i += 200) {
+    const chunk = rows.slice(i, i + 200);
+    const batch = writeBatch(db);
+    for (const r of chunk) {
+      const token = newTicketToken();
+      const code = newCheckinCode();
+      const ref = doc(col, await emailDocId(r.email));
+      batch.set(ref, { name: r.name, email: r.email, phone: r.phone, answers: r.answers, status: "approved", source: "import", ticket: token, code, createdAt: serverTimestamp() });
+      batch.set(doc(db, TICKETS, token), { eventId: event.id, registrationId: ref.id, eventName: event.draft.name, attendeeName: r.name, code, status: "approved", createdAt: serverTimestamp() });
+    }
+    batch.update(doc(db, EVENTS, event.id), { registered: increment(chunk.length) });
+    try {
+      await batch.commit();
+    } catch (err) {
+      if (err instanceof FirebaseError && err.code === "permission-denied") {
+        throw new Error(done ? `Imported ${done} people, then stopped: some may already be registered. Refresh and try again.` : "Nothing was imported. Some of these people may already be registered, or the rules need updating.");
+      }
+      throw err;
+    }
+    done += chunk.length;
+    onProgress?.(done);
+  }
+  return done;
 }
