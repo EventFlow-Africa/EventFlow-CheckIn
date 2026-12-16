@@ -3,9 +3,9 @@
 import { Container } from "@/components/ui/Container";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { INTEGRATIONS } from "@/lib/content";
-import { motion, useMotionTemplate, useMotionValue } from "framer-motion";
-import { CheckCheck } from "lucide-react";
-import type { PointerEvent } from "react";
+import { motion, useMotionTemplate, useMotionValue, useInView, useReducedMotion } from "framer-motion";
+import { CheckCheck, Sheet } from "lucide-react";
+import { useRef, type PointerEvent } from "react";
 
 function SpotlightCard({ index, children }: { index: number; children: React.ReactNode }) {
   const x = useMotionValue(-200);
@@ -33,6 +33,48 @@ function SpotlightCard({ index, children }: { index: number; children: React.Rea
       <motion.div aria-hidden style={{ background: bg }} className="pointer-events-none absolute inset-0" />
       <div className="relative">{children}</div>
     </motion.div>
+  );
+}
+
+const SOURCES: { name: string; bg: string; fg: string; mark: React.ReactNode }[] = [
+  { name: "Google Sheets", bg: "#0f9d58", fg: "#fff", mark: <Sheet className="size-5" strokeWidth={2.2} /> },
+  { name: "Selar", bg: "#ffffff", fg: "#111827", mark: <span className="text-[15px] font-black">S</span> },
+  { name: "TixAfrica", bg: "#f97316", fg: "#fff", mark: <span className="text-[13px] font-black">Tix</span> },
+  { name: "Excel", bg: "#217346", fg: "#fff", mark: <span className="text-[15px] font-black">X</span> },
+];
+
+/** Logos drop from above and roll into the tray like balls. */
+function CsvTray() {
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useInView(ref, { once: true, amount: 0.5 });
+  return (
+    <div ref={ref} className="relative mt-6" aria-label="Works with exports from Google Sheets, Selar, TixAfrica and Excel">
+      <div className="relative flex h-20 items-end justify-center gap-2 rounded-b-2xl rounded-t-md border-x-2 border-b-2 border-dashed border-lime/40 bg-white/[0.04] px-3 pb-2">
+        {SOURCES.map((s, i) => {
+          const dx = 46 + i * 10;
+          return (
+            <motion.span
+              key={s.name}
+              title={s.name}
+              initial={reduce ? false : { y: -340, x: dx, rotate: 0 }}
+              animate={reduce ? undefined : seen ? { y: [-340, 0, -34, 0, -10, 0, 0], x: [dx, dx, 0], rotate: [0, 0, -360] } : { y: -340, x: dx, rotate: 0 }}
+              transition={{
+                delay: i * 0.25,
+                y: { duration: 1.6, times: [0, 0.32, 0.46, 0.58, 0.68, 0.78, 1], ease: ["easeIn", "easeOut", "easeIn", "easeOut", "easeIn", "linear"] },
+                x: { duration: 1.6, times: [0, 0.32, 1], ease: "easeOut" },
+                rotate: { duration: 1.6, times: [0, 0.32, 1], ease: "easeOut" },
+              }}
+              style={{ background: s.bg, color: s.fg }}
+              className="relative z-10 grid size-11 shrink-0 place-items-center rounded-full shadow-lg ring-1 ring-black/10"
+            >
+              {s.mark}
+            </motion.span>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-center text-[11px] text-white/50">Google Sheets · Selar · TixAfrica · and more</p>
+    </div>
   );
 }
 
@@ -73,16 +115,14 @@ export function Integrations() {
               <span className="grid size-11 place-items-center rounded-xl border border-lime/30 text-lime transition-transform duration-300 group-hover:scale-110 group-hover:rotate-[-6deg]">
                 <it.icon className="size-5" />
               </span>
-              <div className="mt-6 flex items-center gap-2 text-xs font-semibold text-white/60">
-                Optional
-                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-lime opacity-0 transition-opacity group-hover:opacity-100">Coming soon</span>
-              </div>
+              <div className="mt-6 text-xs font-semibold text-white/60">{it.kind === "csv" ? "Available now" : "Optional"}</div>
               <h3 className="mt-1.5 text-base font-extrabold uppercase tracking-tight">{it.title}</h3>
               <p className="mt-3 text-sm leading-relaxed text-white/65">{it.text}</p>
+              {it.kind === "csv" && <CsvTray />}
             </SpotlightCard>
           ))}
         </div>
-        <p className="mt-10 text-center text-xs text-white/45">Integrations are optional and not yet available for connection. You never need them to use Check-in.</p>
+        <p className="mt-10 text-center text-xs text-white/45">Everything here is optional. You never need it to use Check-in.</p>
       </Container>
     </section>
   );

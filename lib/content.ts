@@ -21,7 +21,6 @@ import {
   Ticket,
   UserPlus,
   UserX,
-  Users,
   CheckCheck,
   type LucideIcon,
 } from "lucide-react";
@@ -236,10 +235,10 @@ export const ACCESS_FEATURES: { id: string; icon: LucideIcon; title: string; tex
   { id: "staff", icon: ShieldCheck, title: "Staff-assisted verification", text: "Your door team can verify and check in guests." },
 ];
 
-export const INTEGRATIONS: { icon: LucideIcon; title: string; text: string }[] = [
+export const INTEGRATIONS: { icon: LucideIcon; title: string; text: string; kind?: "csv" }[] = [
   { icon: Ticket, title: "EventFlow Tickets", text: "For paid ticket sales, ticket categories, purchases and automatic ticket synchronization." },
   { icon: RectangleEllipsis, title: "EventFlow Forms", text: "For advanced registration forms and form submission synchronization." },
-  { icon: Users, title: "EventFlow CRM", text: "For attendee contact management, attendance updates and automated communication." },
+  { icon: FileSpreadsheet, kind: "csv", title: "CSV import", text: "Export your guest list from Google Sheets, Selar, TixAfrica or any ticketing platform, then import the CSV here. Everyone gets their own code." },
 ];
 
 export const FAQS: { q: string; a: string }[] = [

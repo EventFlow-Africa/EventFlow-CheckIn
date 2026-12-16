@@ -48,7 +48,6 @@ export const ECOSYSTEM = [
   { id: "tickets", name: "EventFlow Tickets", description: "Optional · paid ticket sales and ticket sync", icon: "link" },
   { id: "forms", name: "EventFlow Forms", description: "Optional · advanced registration forms", icon: "link" },
   { id: "whatsapp", name: "WhatsApp Business", description: "Optional · attendee messaging · not configured", icon: "link" },
-  { id: "crm", name: "EventFlow CRM", description: "Optional · attendee contacts and automations", icon: "check" },
 ] as const;
 
 /** TODO: derive from the signed-in user's role. Only demo administrators can reset the demo data. */
@@ -113,5 +112,4 @@ export function overviewStats(events: DashboardEvent[]) {
 export const REGISTRATION_SOURCES = [
   { id: "tickets", name: "EventFlow Tickets" },
   { id: "forms", name: "EventFlow Forms" },
-  { id: "crm", name: "EventFlow CRM" },
 ] as const;

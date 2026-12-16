@@ -3,7 +3,7 @@
 import { useDashboard } from "@/components/dashboard/DashboardProvider";
 import { ECOSYSTEM } from "@/lib/dashboard";
 import { motion } from "framer-motion";
-import { CheckCheck, Link2, ShieldCheck } from "lucide-react";
+import { Link2, ShieldCheck } from "lucide-react";
 
 export function EcosystemList() {
   const { notify } = useDashboard();
@@ -13,7 +13,7 @@ export function EcosystemList() {
       <h2 id="eco-title" className="text-[1.35rem] font-semibold tracking-tight">EventFlow ecosystem</h2>
       <ul className="mt-5 border-t border-transparent">
         {ECOSYSTEM.map((item, i) => {
-          const Icon = item.icon === "check" ? CheckCheck : Link2;
+          const Icon = Link2;
           return (
             <motion.li
               key={item.id}
