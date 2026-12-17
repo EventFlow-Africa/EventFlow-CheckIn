@@ -7,7 +7,7 @@ import type { Registration, RegistrationState } from "@/lib/registration";
 import { CalendarCheck, Clock, ScanLine, Users } from "lucide-react";
 import { ShareCard } from "./ShareCard";
 
-const ACCESS = { open: "Open: anyone with the link can register", approval: "Approval required: you approve each registration", invitation: "Invitation only" } as const;
+const ACCESS = { open: "Open: anyone with the link can register", approval: "Approval required: you approve each registration", invitation: "Invitation only: guests need your 8-character code" } as const;
 
 export function OverviewTab({ event, registrations, pending, state, onSeeAll }: { event: EventRecord; registrations: Registration[]; pending: number; state: RegistrationState; onSeeAll: () => void }) {
   const d = event.draft;
@@ -17,7 +17,7 @@ export function OverviewTab({ event, registrations, pending, state, onSeeAll }: 
     ["Check-in", formatWhen(d.checkinOpens, d.timezone) || "Not set"],
     ["Where", [d.venue, d.address].filter(Boolean).join(" · ") || "Not set"],
     ["Registration", `${d.regOpens ? formatWhen(d.regOpens, d.timezone) : "Opens when published"}${d.regCloses ? ` to ${formatWhen(d.regCloses, d.timezone)}` : ""}`],
-    ["Access", ACCESS[d.access] + (d.isPrivate ? " · Private" : "")],
+    ["Access", ACCESS[d.access]],
     ["Form", `3 default fields + ${d.customFields.length} custom`],
     ["Duplicates", "One registration per email"],
   ];

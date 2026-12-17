@@ -1,5 +1,5 @@
 import { FirebaseError } from "firebase/app";
-import { addDoc, collection, deleteField, doc, getDoc, increment, onSnapshot, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch, type Unsubscribe } from "firebase/firestore";
+import { collection, deleteField, doc, getDoc, increment, onSnapshot, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch, type Unsubscribe } from "firebase/firestore";
 import type { DashboardEvent } from "./dashboard";
 import { docToEvent, docToRecord, draftFields, draftToDoc, type EventDraft, type EventRecord } from "./event-form";
 import type { ImportRow } from "./csv-import";
@@ -14,6 +14,9 @@ import { getDb } from "./firebase";
 const EVENTS = "events";
 const TICKETS = "tickets";
 const NOTIFICATIONS = "notifications";
+/** Owner-only documents under an event. The invitation code lives here so the public event document never exposes it. */
+const SECRETS = "secrets";
+const INVITE_DOC = "invite";
 
 export type AppNotification = { id: string; eventId: string; eventName: string; type: "registration" | "full"; text: string; needsApproval: boolean; read: boolean; createdAt: number };
 
@@ -28,11 +31,11 @@ export function dbErrorMessage(err: unknown): string {
 export async function createEvent(ownerId: string, draft: EventDraft, status: "draft" | "published"): Promise<string> {
   const db = getDb();
   if (!db) throw new Error("Firebase isn't configured. Add your keys to .env.local (see .env.example).");
-  const ref = await addDoc(collection(db, EVENTS), {
-    ...draftToDoc(draft, status, ownerId),
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
+  const ref = doc(collection(db, EVENTS));
+  const batch = writeBatch(db);
+  batch.set(ref, { ...draftToDoc(draft, status, ownerId), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  if (draft.access === "invitation") batch.set(doc(db, EVENTS, ref.id, SECRETS, INVITE_DOC), { code: draft.inviteCode });
+  await batch.commit();
   return ref.id;
 }
 
@@ -68,7 +71,23 @@ const needDb = () => {
 
 /** Saves the wizard's fields onto an existing event. Status, owner and counters are left alone. */
 export async function updateEvent(eventId: string, draft: EventDraft): Promise<void> {
-  await updateDoc(doc(needDb(), EVENTS, eventId), { ...draftFields(draft), updatedAt: serverTimestamp() });
+  const db = needDb();
+  const batch = writeBatch(db);
+  batch.update(doc(db, EVENTS, eventId), { ...draftFields(draft), updatedAt: serverTimestamp() });
+  const secret = doc(db, EVENTS, eventId, SECRETS, INVITE_DOC);
+  if (draft.access === "invitation") batch.set(secret, { code: draft.inviteCode });
+  else batch.delete(secret);
+  await batch.commit();
+}
+
+/** The invitation code, for the organizer editing an invitation-only event ("" if none). */
+export async function getInviteCode(eventId: string): Promise<string> {
+  try {
+    const snap = await getDoc(doc(needDb(), EVENTS, eventId, SECRETS, INVITE_DOC));
+    return snap.exists() && typeof snap.data().code === "string" ? snap.data().code : "";
+  } catch {
+    return "";
+  }
 }
 
 /** Publish / unpublish / pause / resume. */
@@ -110,7 +129,7 @@ export class RegistrationRejected extends Error {
 
 /**
  * Registers an attendee in one atomic batch: the registration, its public ticket, and the event's counter (+1).
- * The Firestore rules require all three together, and refuse when the event is unpublished, paused, full or invite-only.
+ * The Firestore rules require all three together, and refuse when the event is unpublished, paused or full, or the invitation code is wrong.
  * Returns the ticket token the attendee uses to open their QR ticket.
  */
 export async function registerAttendee(event: EventRecord, input: RegistrationInput, status: "pending" | "approved"): Promise<{ token: string; code: string }> {
@@ -123,6 +142,7 @@ export async function registerAttendee(event: EventRecord, input: RegistrationIn
   const batch = writeBatch(db);
   batch.update(doc(db, EVENTS, event.id), { registered: increment(1) });
   batch.set(ref, {
+    ...(event.draft.access === "invitation" ? { inviteCode: (input.inviteCode ?? "").trim().toUpperCase() } : {}),
     name: input.name.trim(),
     email: input.email.trim().toLowerCase(),
     phone: input.phone.trim(),

@@ -5,7 +5,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { INTEGRATIONS } from "@/lib/content";
 import { motion, useMotionTemplate, useMotionValue, useInView, useReducedMotion } from "framer-motion";
 import { CheckCheck, Sheet } from "lucide-react";
-import { useRef, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 
 function SpotlightCard({ index, children }: { index: number; children: React.ReactNode }) {
   const x = useMotionValue(-200);
@@ -36,12 +36,20 @@ function SpotlightCard({ index, children }: { index: number; children: React.Rea
   );
 }
 
-const SOURCES: { name: string; bg: string; fg: string; mark: React.ReactNode }[] = [
-  { name: "Google Sheets", bg: "#0f9d58", fg: "#fff", mark: <Sheet className="size-5" strokeWidth={2.2} /> },
-  { name: "Selar", bg: "#ffffff", fg: "#111827", mark: <span className="text-[15px] font-black">S</span> },
-  { name: "TixAfrica", bg: "#f97316", fg: "#fff", mark: <span className="text-[13px] font-black">Tix</span> },
-  { name: "Excel", bg: "#217346", fg: "#fff", mark: <span className="text-[15px] font-black">X</span> },
+/** Put each logo in public/logos/ with the file name below. Until the file exists, the small placeholder mark shows. */
+const SOURCES: { name: string; logo: string; bg: string; fg: string; mark: React.ReactNode }[] = [
+  { name: "Google Sheets", logo: "/logos/google-sheets.png", bg: "#0f9d58", fg: "#fff", mark: <Sheet className="size-5" strokeWidth={2.2} /> },
+  { name: "Selar", logo: "/logos/selar.png", bg: "#ffffff", fg: "#111827", mark: <span className="text-[15px] font-black">S</span> },
+  { name: "TixAfrica", logo: "/logos/tixafrica.png", bg: "#f97316", fg: "#fff", mark: <span className="text-[13px] font-black">Tix</span> },
+  { name: "Excel", logo: "/logos/excel.png", bg: "#217346", fg: "#fff", mark: <span className="text-[15px] font-black">X</span> },
 ];
+
+function Logo({ s }: { s: (typeof SOURCES)[number] }) {
+  const [missing, setMissing] = useState(false);
+  if (missing) return <span className="grid size-full place-items-center rounded-full" style={{ background: s.bg, color: s.fg }}>{s.mark}</span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={s.logo} alt={s.name} onError={() => setMissing(true)} className="size-full rounded-full object-contain p-2" />;
+}
 
 /** Logos drop from above and roll into the tray like balls. */
 function CsvTray() {
@@ -65,10 +73,10 @@ function CsvTray() {
                 x: { duration: 1.6, times: [0, 0.32, 1], ease: "easeOut" },
                 rotate: { duration: 1.6, times: [0, 0.32, 1], ease: "easeOut" },
               }}
-              style={{ background: s.bg, color: s.fg }}
-              className="relative z-10 grid size-11 shrink-0 place-items-center rounded-full shadow-lg ring-1 ring-black/10"
+              style={{ background: "#ffffff", color: s.fg }}
+              className="relative z-10 grid size-12 shrink-0 place-items-center rounded-full shadow-lg ring-1 ring-black/10"
             >
-              {s.mark}
+              <Logo s={s} />
             </motion.span>
           );
         })}

@@ -80,7 +80,7 @@ export function StepForm({ draft, set }: StepProps) {
         </AnimatePresence>
       </div>
 
-      <FormPreview open={preview} onClose={() => setPreview(false)} eventName={draft.name} fields={draft.customFields} successMessage={confirmationMessage(draft.emails, draft.name)} />
+      <FormPreview open={preview} onClose={() => setPreview(false)} eventName={draft.name} fields={draft.customFields} successMessage={confirmationMessage(draft.name)} needsInvite={draft.access === "invitation"} />
     </div>
   );
 }

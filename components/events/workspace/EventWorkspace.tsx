@@ -28,7 +28,6 @@ const PILL: Record<RegistrationState | "draft", { label: string; cls: string }> 
   full: { label: "Full", cls: "bg-navy/8 text-navy" },
   closed: { label: "Closed", cls: "bg-surface text-muted ring-1 ring-line" },
   "not-yet": { label: "Opens soon", cls: "bg-indigo-50 text-indigo-700" },
-  "invite-only": { label: "Invitation only", cls: "bg-indigo-50 text-indigo-700" },
   unpublished: { label: "Draft", cls: "bg-surface text-muted ring-1 ring-line" },
 };
 

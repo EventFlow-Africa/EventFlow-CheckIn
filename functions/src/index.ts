@@ -25,10 +25,9 @@ const DEFAULTS: Record<Kind, Template> = {
   checkin: { subject: "Thanks for checking in to {event}", body: "Thank you for checking in to {event}, {name}! We hope you enjoy the event." },
 };
 
-const template = (event: DocumentData, kind: Kind): Template => {
-  const t = (event.emails ?? {})[kind] ?? {};
-  return { subject: str(t.subject) || DEFAULTS[kind].subject, body: str(t.body) || DEFAULTS[kind].body };
-};
+/** Confirmation and reminder are fixed. Only the after-check-in message is the organizer's. */
+const template = (event: DocumentData, kind: Kind): Template =>
+  kind === "checkin" ? { subject: DEFAULTS.checkin.subject, body: str(event.checkinMessage) || DEFAULTS.checkin.body } : DEFAULTS[kind];
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "2027-02-14T18:00" -> "14 Feb 2027, 6:00 pm" (the organizer's own local time). */

@@ -287,7 +287,7 @@ export const FREE_STARTER = {
     "Unique attendee access codes",
     "QR code check-in",
     "Attendee management",
-    "Initial confirmation emails (email sending is being set up)",
+    "Automatic confirmation, reminder and check-in emails",
     "Basic attendance reports",
   ],
 };

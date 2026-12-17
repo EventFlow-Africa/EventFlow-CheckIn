@@ -18,9 +18,11 @@ export type EventDraft = {
   capacity: string;
   paused: boolean;
   customFields: CustomField[];
-  emails: EmailTemplates;
+  /** Sent to each guest right after they are checked in. Tokens: {event}, {name}. */
+  checkinMessage: string;
+  /** Invitation-only events: the 8-character code guests must enter. Stored apart from the event (owner-only), never in the event document. */
+  inviteCode: string;
   access: AccessMode;
-  isPrivate: boolean;
   /** Required. When check-in starts; the 1-hour reminder is timed from it. */
   checkinOpens: string;
 };
@@ -28,42 +30,23 @@ export type EventDraft = {
 /** Placeholder replaced with each attendee's own code. */
 export const CODE_TOKEN = "{code}";
 
-export type EmailTemplate = { subject: string; body: string };
-export type EmailTemplates = { confirmation: EmailTemplate; reminder: EmailTemplate; checkin: EmailTemplate };
-export type EmailKind = keyof EmailTemplates;
+/** Confirmation and reminder emails are fixed (not editable). Only the after-check-in message belongs to the organizer. */
+export const CONFIRMATION_BODY = `Your registration for {event} has been confirmed.\n\n${CODE_TOKEN}\n\nShow this code at the entrance to check-in.`;
+export const DEFAULT_CHECKIN_MESSAGE = "Thank you for checking in to {event}, {name}! We hope you enjoy the event.";
 
-export const EMAIL_TOKENS = { event: "{event}", name: "{name}", code: CODE_TOKEN, date: "{date}" } as const;
-
-export const DEFAULT_EMAILS: EmailTemplates = {
-  confirmation: {
-    subject: "You're registered for {event}",
-    body: `Your registration for {event} has been confirmed.\n\n${CODE_TOKEN}\n\nShow this code at the entrance to check-in.`,
-  },
-  reminder: {
-    subject: "Reminder: {event} check-in opens in 1 hour",
-    body: `{event} opens for check-in in 1 hour.\n\n${CODE_TOKEN}\n\nShow this code at the entrance to check-in.`,
-  },
-  checkin: {
-    subject: "Thanks for checking in to {event}",
-    body: "Thank you for checking in to {event}, {name}! We hope you enjoy the event.",
-  },
-};
-
-/** Which emails carry the code and the Google Maps link. The check-in thanks has neither. */
-export const EMAIL_META: Record<EmailKind, { title: string; when: string; code: boolean; map: boolean }> = {
-  confirmation: { title: "Registration confirmation", when: "Sent right after someone registers (after approval, if you approve guests).", code: true, map: true },
-  reminder: { title: "1-hour reminder", when: "Sent 1 hour before check-in opens.", code: true, map: true },
-  checkin: { title: "After check-in", when: "Sent when a guest is checked in at the entrance.", code: false, map: false },
-};
+/** Invitation codes: exactly 8 letters or digits, stored upper-case. */
+export const INVITE_CODE = /^[A-Z0-9]{8}$/;
+export const normalizeInvite = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+/** A random code without look-alike characters (no 0/O, 1/I). */
+export function newInviteCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return [...bytes].map((b) => chars[b % chars.length]).join("");
+}
 
 /** Replaces {event}, {name}, {code} and {date}. Unknown tokens are left as they are. */
 export function fillTemplate(text: string, vars: Partial<Record<"event" | "name" | "code" | "date", string>>) {
   return text.replace(/\{(event|name|code|date)\}/g, (m, k: keyof typeof vars) => vars[k] ?? m);
-}
-
-/** Confirmation and reminder emails always carry the guest's code: add it if the organizer removed it. */
-export function withCode(body: string) {
-  return body.includes(CODE_TOKEN) ? body : `${body.trimEnd()}\n\n${CODE_TOKEN}`;
 }
 
 /**
@@ -78,8 +61,8 @@ export function splitSuccessMessage(message: string): { before: string; after: s
 }
 
 /** What the registration page shows after signing up: the confirmation text with the event filled in. */
-export function confirmationMessage(emails: EmailTemplates, eventName: string, when = "") {
-  return fillTemplate(withCode(emails.confirmation.body), { event: eventName.trim() || "this event", name: "you", date: when });
+export function confirmationMessage(eventName: string) {
+  return fillTemplate(CONFIRMATION_BODY, { event: eventName.trim() || "this event", name: "you" });
 }
 
 export const INITIAL_DRAFT: EventDraft = {
@@ -94,9 +77,9 @@ export const INITIAL_DRAFT: EventDraft = {
   capacity: String(CREDITS.available),
   paused: false,
   customFields: [],
-  emails: DEFAULT_EMAILS,
+  checkinMessage: DEFAULT_CHECKIN_MESSAGE,
+  inviteCode: "",
   access: "open",
-  isPrivate: false,
   checkinOpens: "",
 };
 
@@ -105,7 +88,6 @@ export const STEPS = [
   { id: "registration", label: "Registration settings" },
   { id: "form", label: "Registration form" },
   { id: "access", label: "Access & approval" },
-  { id: "emails", label: "Emails" },
   { id: "review", label: "Review & publish" },
 ] as const;
 
@@ -183,11 +165,9 @@ export function validateStep(step: number, d: EventDraft): Errors {
       e.capacity = `Enter a whole number from 1 to ${CREDITS.available} (your available credits).`;
     }
   }
-  if (step === 4) {
-    for (const k of ["confirmation", "reminder", "checkin"] as const) {
-      if (!d.emails[k].subject.trim()) e[`${k}Subject`] = "Add a subject line.";
-      if (!d.emails[k].body.trim()) e[`${k}Body`] = "Write the message.";
-    }
+  if (step === 3) {
+    if (d.access === "invitation" && !INVITE_CODE.test(d.inviteCode)) e.inviteCode = "The invitation code must be exactly 8 letters or digits.";
+    if (!d.checkinMessage.trim()) e.checkinMessage = "Write the message guests get after checking in.";
   }
   return e;
 }
@@ -196,7 +176,7 @@ export function validateStep(step: number, d: EventDraft): Errors {
 export function validateForPublish(d: EventDraft): { errors: Errors; step: number } {
   const errors: Errors = {};
   let step = -1;
-  for (const s of [0, 1, 4]) {
+  for (const s of [0, 1, 3]) {
     const e = validateStep(s, d);
     if (Object.keys(e).length) {
       Object.assign(errors, e);
@@ -221,18 +201,15 @@ export type EventDoc = EventFields & {
 };
 
 /** The saved draft plus `checkinAt` (ms), which the reminder scheduler queries on. */
-export type EventFields = EventDraft & { checkinAt: number | null };
+export type EventFields = Omit<EventDraft, "inviteCode"> & { checkinAt: number | null };
 
 /** The editable part of an event (no owner, status or counters) — what an edit writes back. */
 export function draftFields(d: EventDraft): EventFields {
+  const { inviteCode: _omit, ...rest } = d; // the invite code never goes into the (publicly readable) event document
+  void _omit;
   return {
-    ...d,
+    ...rest,
     checkinAt: zonedInstant(d.checkinOpens, d.timezone),
-    emails: {
-      confirmation: { ...d.emails.confirmation, body: withCode(d.emails.confirmation.body) },
-      reminder: { ...d.emails.reminder, body: withCode(d.emails.reminder.body) },
-      checkin: d.emails.checkin,
-    },
     name: d.name.trim(),
     description: d.description.trim(),
     coverUrl: d.coverUrl.trim(),
@@ -283,15 +260,6 @@ const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T
 /** A stored event with its id, as the workspace and public page use it. */
 export type EventRecord = { id: string; ownerId: string; status: "draft" | "published"; registered: number; checkedIn: number; draft: EventDraft };
 
-function docToEmails(v: unknown): EmailTemplates {
-  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-  const one = (k: EmailKind): EmailTemplate => {
-    const t = o[k] && typeof o[k] === "object" ? (o[k] as Record<string, unknown>) : {};
-    return { subject: str(t.subject) || DEFAULT_EMAILS[k].subject, body: str(t.body) || DEFAULT_EMAILS[k].body };
-  };
-  return { confirmation: one("confirmation"), reminder: one("reminder"), checkin: one("checkin") };
-}
-
 /** Rebuilds the editable draft from a stored document, tolerating missing or odd fields. */
 export function docToDraft(d: Record<string, unknown>): EventDraft {
   const I = INITIAL_DRAFT;
@@ -310,9 +278,9 @@ export function docToDraft(d: Record<string, unknown>): EventDraft {
         type: oneOf(f.type, FIELD_TYPES.map((t) => t.value), "text"),
         required: bool(f.required, false), options: str(f.options),
       })),
-    emails: docToEmails(d.emails),
+    checkinMessage: str(d.checkinMessage) || I.checkinMessage,
+    inviteCode: "",
     access: oneOf(d.access, ["open", "approval", "invitation"], I.access),
-    isPrivate: bool(d.isPrivate, false),
     checkinOpens: str(d.checkinOpens) || str(d.start) /* older events used "start" */,
   };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { optionList, splitSuccessMessage, type CustomField } from "@/lib/event-form";
+import { normalizeInvite, optionList, splitSuccessMessage, type CustomField } from "@/lib/event-form";
 import { validateRegistration, type Answers, type AnswerValue, type RegistrationInput } from "@/lib/registration";
 import { QrImage } from "@/components/ui/QrImage";
 import { formatCode, qrValue } from "@/lib/ticket";
@@ -18,6 +18,8 @@ type Props = {
   needsApproval?: boolean;
   /** Preview mode lets the organizer try the form without saving anything. */
   allowAnother?: boolean;
+  /** Invitation-only events ask for the organizer's 8-character code. */
+  needsInvite?: boolean;
 };
 
 function Choice({ field, value, onChange, error }: { field: CustomField; value: AnswerValue | undefined; onChange: (v: AnswerValue) => void; error?: string }) {
@@ -76,8 +78,9 @@ function SuccessMessage({ message, ticket }: { message: string; ticket: { token:
 }
 
 /** The attendee-facing registration form: used on the public page and in the organizer's preview. */
-export function RegistrationForm({ fields, successMessage, onSubmit, needsApproval, allowAnother }: Props) {
+export function RegistrationForm({ fields, successMessage, onSubmit, needsApproval, allowAnother, needsInvite }: Props) {
   const [base, setBase] = useState({ name: "", email: "", phone: "" });
+  const [invite, setInvite] = useState("");
   const [answers, setAnswers] = useState<Answers>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -87,14 +90,14 @@ export function RegistrationForm({ fields, successMessage, onSubmit, needsApprov
 
   const clear = (key: string) => setErrors((e) => (e[key] ? { ...e, [key]: "" } : e));
   const setAnswer = (id: string, v: AnswerValue) => { setAnswers((a) => ({ ...a, [id]: v })); clear(id); };
-  const reset = () => { setBase({ name: "", email: "", phone: "" }); setAnswers({}); setErrors({}); setFailure(""); setDone(false); setTicket(null); };
+  const reset = () => { setInvite(""); setBase({ name: "", email: "", phone: "" }); setAnswers({}); setErrors({}); setFailure(""); setDone(false); setTicket(null); };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
     const form = e.currentTarget; // currentTarget is cleared after the event, so keep it for the focus below
-    const input: RegistrationInput = { ...base, answers };
-    const found = validateRegistration(fields, input);
+    const input: RegistrationInput = { ...base, answers, ...(needsInvite ? { inviteCode: invite.trim().toUpperCase() } : {}) };
+    const found = validateRegistration(fields, input, needsInvite);
     if (Object.keys(found).length) {
       setErrors(found);
       setFailure("");
@@ -131,6 +134,11 @@ export function RegistrationForm({ fields, successMessage, onSubmit, needsApprov
         </motion.div>
       ) : (
         <motion.form key="form" noValidate initial={{ opacity: 0 }} animate={{ opacity: 1 }} onSubmit={submit} className="space-y-5">
+          {needsInvite && (
+            <Field label="Invitation code" error={errors.inviteCode} hint="Enter the 8-character code the organizer gave you.">
+              {(a) => <TextInput {...a} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={8} className="font-mono uppercase tracking-[0.2em]" value={invite} onChange={(e) => { setInvite(normalizeInvite(e.target.value)); clear("inviteCode"); }} />}
+            </Field>
+          )}
           <Field label="Full name" error={errors.name}>
             {(a) => <TextInput {...a} autoComplete="name" value={base.name} onChange={(e) => { setBase({ ...base, name: e.target.value }); clear("name"); }} />}
           </Field>

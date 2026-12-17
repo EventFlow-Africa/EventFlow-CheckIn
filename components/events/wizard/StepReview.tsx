@@ -14,7 +14,6 @@ export function StepReview({ draft, onEdit }: Pick<StepProps, "draft"> & { onEdi
     { label: "Registration", value: `${access}${draft.paused ? " (paused)" : ""}`, step: 3 },
     { label: "Capacity", value: `${draft.capacity} attendees`, step: 1 },
     { label: "Form", value: `3 default fields + ${draft.customFields.length} custom field${draft.customFields.length === 1 ? "" : "s"}`, step: 2 },
-    { label: "Emails", value: "Confirmation, 1-hour reminder, after check-in", step: 4 },
   ];
 
   return (

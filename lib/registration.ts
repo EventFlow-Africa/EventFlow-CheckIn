@@ -1,10 +1,10 @@
-import { optionList, type CustomField, type EventDraft } from "./event-form";
+import { INVITE_CODE, optionList, type CustomField, type EventDraft } from "./event-form";
 import { zonedInstant } from "./event-time";
 
 /** What an attendee typed for one custom question: text, "Yes"/"No", a picked option, or several options. */
 export type AnswerValue = string | string[] | boolean;
 export type Answers = Record<string, AnswerValue>;
-export type RegistrationInput = { name: string; email: string; phone: string; answers: Answers };
+export type RegistrationInput = { name: string; email: string; phone: string; answers: Answers; inviteCode?: string };
 export type RegistrationStatus = "pending" | "approved" | "rejected";
 
 export type StoredAnswer = { id: string; label: string; value: string };
@@ -27,12 +27,13 @@ export type Registration = {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** Validates the attendee's form. Keys: name, email, phone, or a custom field id. */
-export function validateRegistration(fields: CustomField[], input: RegistrationInput): Record<string, string> {
+export function validateRegistration(fields: CustomField[], input: RegistrationInput, needsInvite = false): Record<string, string> {
   const e: Record<string, string> = {};
   if (input.name.trim().length < 2) e.name = "Enter your full name.";
   if (!EMAIL.test(input.email.trim())) e.email = "Enter a valid email address.";
   else if (input.email.trim().length > 254) e.email = "That email address is too long.";
   if (input.phone.replace(/[^\d]/g, "").length < 7) e.phone = "Enter a phone number with at least 7 digits.";
+  if (needsInvite && !INVITE_CODE.test((input.inviteCode ?? "").trim().toUpperCase())) e.inviteCode = "Enter the 8-character invitation code.";
   for (const f of fields) {
     const v = input.answers[f.id];
     const empty = v === undefined || v === "" || (Array.isArray(v) && v.length === 0) || (f.type === "checkbox" && v !== true);
@@ -67,14 +68,13 @@ export async function emailDocId(email: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }
 
-export type RegistrationState = "open" | "unpublished" | "invite-only" | "paused" | "not-yet" | "closed" | "full";
+export type RegistrationState = "open" | "unpublished" | "paused" | "not-yet" | "closed" | "full";
 
 type Gate = Pick<EventDraft, "access" | "paused" | "regOpens" | "regCloses" | "timezone" | "capacity"> & { status: string; registered: number };
 
 /** Can this event take registrations right now? The Firestore rules enforce status, pause, access and capacity again. */
 export function registrationState(ev: Gate, now = Date.now()): RegistrationState {
   if (ev.status !== "published") return "unpublished";
-  if (ev.access === "invitation") return "invite-only";
   if (ev.paused) return "paused";
   const opens = ev.regOpens ? zonedInstant(ev.regOpens, ev.timezone) : null;
   if (opens !== null && now < opens) return "not-yet";

@@ -54,7 +54,7 @@ export const ECOSYSTEM = [
 export const IS_DEMO_ADMIN = false;
 
 export const CREDITS = {
-  available: 20,
+  available: 50,
   reserved: 30,
   used: 1,
   purchased: 0,

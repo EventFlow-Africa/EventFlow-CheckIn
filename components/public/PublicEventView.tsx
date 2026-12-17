@@ -13,7 +13,6 @@ import { useCallback, useEffect, useState } from "react";
 
 const CLOSED_COPY: Record<Exclude<RegistrationState, "open">, { title: string; body: string }> = {
   unpublished: { title: "Not open yet", body: "The organizer hasn't published this event." },
-  "invite-only": { title: "Invitation only", body: "Registration for this event is by invitation. Check your email for your invite." },
   paused: { title: "Registration paused", body: "The organizer has paused registration. Check back soon." },
   "not-yet": { title: "Registration hasn't opened", body: "Registration opens soon. Check back later." },
   closed: { title: "Registration closed", body: "This event is no longer taking registrations." },
@@ -114,7 +113,8 @@ function EventPage({ event }: { event: EventRecord }) {
               <div className="mt-5">
                 <RegistrationForm
                   fields={d.customFields}
-                  successMessage={confirmationMessage(d.emails, d.name, formatWhen(d.checkinOpens, d.timezone))}
+                  successMessage={confirmationMessage(d.name)}
+                  needsInvite={d.access === "invitation"}
                   needsApproval={d.access === "approval"}
                   onSubmit={async (input) => {
                     // No refetch afterwards: the success message must stay on screen even if that was the last spot.
