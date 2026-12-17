@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Check, Loader2, ScanLine, Search, Undo2, UserCheck } from "lucide-react";
 import { useState } from "react";
+import { DoorLinkCard } from "./DoorLinkCard";
 import { ScannerModal } from "./ScannerModal";
 
 export function CheckInTab({ event, rows, loading, error }: { event: EventRecord; rows: Registration[]; loading: boolean; error?: string }) {
@@ -56,6 +57,8 @@ export function CheckInTab({ event, rows, loading, error }: { event: EventRecord
           <ScanLine className="size-5" /> Scan QR
         </button>
       </div>
+
+      <div className="mt-4"><DoorLinkCard eventId={event.id} live={live} /></div>
 
       {!live && <p className="mt-4 rounded-lg bg-surface px-4 py-3 text-[13px] text-muted ring-1 ring-line">Publish the event before check-in. People can only register on a published event.</p>}
 

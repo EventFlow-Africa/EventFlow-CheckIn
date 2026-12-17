@@ -1,0 +1,49 @@
+import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore } from "firebase-admin/firestore";
+
+/**
+ * Server-only. The staff panel runs here with Firebase Admin credentials, so it can see every organizer and event.
+ * Access is limited to the verified emails listed in ADMIN_EMAILS.
+ */
+
+export const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+export function adminEmails(): string[] {
+  return (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+}
+
+function app(): App | null {
+  if (getApps().length) return getApps()[0];
+  const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+  if (!projectId) return null;
+  // Local testing against the Auth emulator needs no credentials.
+  if (process.env.FIREBASE_AUTH_EMULATOR_HOST) return initializeApp({ projectId });
+  const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
+  const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  if (!clientEmail || !privateKey) return null;
+  return initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
+}
+
+export function adminServices() {
+  const a = app();
+  return a ? { auth: getAuth(a), db: getFirestore(a) } : null;
+}
+
+/** Resolves to the signed-in admin, or the error Response to return. */
+export async function requireAdmin(req: Request): Promise<{ uid: string; email: string } | Response> {
+  if (!adminEmails().length) return json({ error: "The staff panel isn't set up yet." }, 503);
+  const services = adminServices();
+  if (!services) return json({ error: "The staff panel isn't set up yet." }, 503);
+
+  const token = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
+  if (!token) return json({ error: "Not found." }, 404);
+  try {
+    const t = await services.auth.verifyIdToken(token);
+    const email = (t.email ?? "").toLowerCase();
+    if (!t.email_verified || !adminEmails().includes(email)) return json({ error: "Not found." }, 404);
+    return { uid: t.uid, email };
+  } catch {
+    return json({ error: "Not found." }, 404);
+  }
+}
