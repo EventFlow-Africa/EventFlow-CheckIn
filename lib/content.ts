@@ -34,6 +34,7 @@ export const LINKS = {
   dashboard: "/dashboard",
   events: "/dashboard/events",
   newEvent: "/dashboard/events/new",
+  billing: "/dashboard/billing",
   settings: "/dashboard/settings",
   help: "https://www.eventflowafrica.com",
 } as const;

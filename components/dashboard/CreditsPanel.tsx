@@ -1,12 +1,13 @@
 "use client";
 
+import { LINKS } from "@/lib/content";
+import Link from "next/link";
 import { Counter } from "@/components/ui/Counter";
 import { CREDITS, CREDIT_HISTORY } from "@/lib/dashboard";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Link2, ShoppingCart } from "lucide-react";
 import { useState } from "react";
-import { useDashboard } from "./DashboardProvider";
 
 const METRICS = [
   { key: "available", label: "Available", hint: "Ready to assign to new attendees" },
@@ -17,7 +18,6 @@ const METRICS = [
 ] as const;
 
 export function CreditsPanel({ showHistory = false }: { showHistory?: boolean }) {
-  const { notify } = useDashboard();
   const [hovered, setHovered] = useState<string | null>(null);
 
   return (
@@ -36,13 +36,12 @@ export function CreditsPanel({ showHistory = false }: { showHistory?: boolean })
           </h2>
           <p className="mt-2 text-[13px] text-muted">One credit covers one confirmed attendee. Check-ins never use extra credits.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => notify("Credit purchases are coming soon.")}
+        <Link
+          href={LINKS.billing}
           className="group flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line bg-white px-3 text-[12px] font-semibold shadow-sm transition hover:-translate-y-0.5 hover:border-navy/30 hover:shadow-card active:scale-[0.98]"
         >
           <ShoppingCart className="size-3.5 transition-transform group-hover:-rotate-12" /> Buy credits
-        </button>
+        </Link>
       </div>
 
       <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-x-5">

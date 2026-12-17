@@ -6,7 +6,7 @@ import { LINKS } from "@/lib/content";
 import { ORGANIZER } from "@/lib/dashboard";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, CircleHelp, LayoutGrid, CalendarDays, LogOut, SlidersHorizontal, ArrowUpRight, X } from "lucide-react";
+import { Check, ChevronDown, CircleHelp, LayoutGrid, CalendarDays, CreditCard, LogOut, SlidersHorizontal, ArrowUpRight, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
@@ -15,6 +15,7 @@ import { useDashboard } from "./DashboardProvider";
 const NAV = [
   { label: "Overview", href: LINKS.dashboard, icon: LayoutGrid, exact: true },
   { label: "Events", href: LINKS.events, icon: CalendarDays, exact: false },
+  { label: "Billing", href: LINKS.billing, icon: CreditCard, exact: false },
   { label: "Settings", href: LINKS.settings, icon: SlidersHorizontal, exact: false },
 ];
 

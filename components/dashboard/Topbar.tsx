@@ -102,7 +102,7 @@ function Notifications() {
 export function Topbar() {
   const pathname = usePathname();
   const { setSidebarOpen, profile, signOut } = useDashboard();
-  const section = pathname.startsWith(LINKS.settings) ? "Settings" : pathname.startsWith(LINKS.events) ? "Events" : "Workspace";
+  const section = pathname.startsWith(LINKS.billing) ? "Billing" : pathname.startsWith(LINKS.settings) ? "Settings" : pathname.startsWith(LINKS.events) ? "Events" : "Workspace";
 
   return (
     <header className="sticky top-0 z-20 flex h-[72px] items-center gap-3 border-b border-line bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-9">
