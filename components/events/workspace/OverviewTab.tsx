@@ -5,6 +5,7 @@ import { formatWhen, type EventRecord } from "@/lib/event-form";
 import { pct } from "@/lib/dashboard";
 import type { Registration, RegistrationState } from "@/lib/registration";
 import { CalendarCheck, Clock, ScanLine, Users } from "lucide-react";
+import { FormsConnectCard } from "./FormsConnectCard";
 import { DoorLinkCard } from "./DoorLinkCard";
 import { ShareCard } from "./ShareCard";
 
@@ -46,6 +47,7 @@ export function OverviewTab({ event, registrations, pending, state, onSeeAll }: 
         <div className="space-y-6">
           <ShareCard eventId={event.id} live={event.status === "published"} />
           <DoorLinkCard eventId={event.id} live={event.status === "published"} />
+          <FormsConnectCard eventId={event.id} live={event.status === "published"} />
           <section className="rounded-xl border border-line bg-white p-5 shadow-card">
             <div className="flex items-center justify-between">
               <h2 className="text-[15px] font-semibold">Latest registrations</h2>

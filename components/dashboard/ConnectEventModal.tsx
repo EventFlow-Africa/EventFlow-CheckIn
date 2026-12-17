@@ -24,10 +24,10 @@ export function ConnectEventModal({ open, onClose }: { open: boolean; onClose: (
           >
             <div>
               <p className="text-sm font-semibold">{source.name}</p>
-              <p className="mt-0.5 text-[13px] text-muted">Account connection is not available yet</p>
+              <p className="mt-0.5 text-[13px] text-muted">{source.id === "forms" ? "Open an event, then use \"Connect EventFlow Forms\" on its Overview tab." : "Account connection is not available yet"}</p>
             </div>
             <span className="shrink-0 rounded-md bg-surface px-2 py-1 text-[11px] font-semibold text-muted ring-1 ring-line transition group-hover:bg-white">
-              Not connected
+              {source.id === "forms" ? "Per event" : "Not connected"}
             </span>
           </motion.li>
         ))}

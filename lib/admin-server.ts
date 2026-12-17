@@ -47,3 +47,18 @@ export async function requireAdmin(req: Request): Promise<{ uid: string; email: 
     return json({ error: "Not found." }, 404);
   }
 }
+
+/** True when the request carries a verified organizer's token and that organizer owns the event. */
+export async function isEventOwner(req: Request, eventId: string): Promise<boolean> {
+  const services = adminServices();
+  const token = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
+  if (!services || !token || !eventId) return false;
+  try {
+    const t = await services.auth.verifyIdToken(token);
+    if (!t.email_verified) return false;
+    const ev = await services.db.doc(`events/${eventId}`).get();
+    return ev.exists && ev.data()?.ownerId === t.uid;
+  } catch {
+    return false;
+  }
+}
