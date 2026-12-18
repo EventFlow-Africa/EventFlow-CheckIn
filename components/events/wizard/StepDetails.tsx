@@ -16,7 +16,7 @@ export function StepDetails({ draft, set, errors }: StepProps) {
         {(a) => <TextArea {...a} name="description" value={draft.description} onChange={(e) => set("description", e.target.value)} />}
       </Field>
       <div className="sm:col-span-2"><CoverUpload value={draft.coverUrl} onChange={(url) => set("coverUrl", url)} error={errors.coverUrl} /></div>
-      <Field label="Check-in date and time" error={errors.checkinOpens} hint="When guests start arriving. The 1-hour reminder email is timed from this.">
+      <Field label="Check-in begins" error={errors.checkinOpens} hint="We'll send a reminder to your guests 1 hour before the check-in time above.">
         {(a) => <TextInput {...a} name="checkinOpens" type="datetime-local" value={draft.checkinOpens} onChange={(e) => set("checkinOpens", e.target.value)} />}
       </Field>
       <Field label="Timezone">
@@ -29,7 +29,7 @@ export function StepDetails({ draft, set, errors }: StepProps) {
       <Field label="Venue" error={errors.venue}>
         {(a) => <TextInput {...a} name="venue" placeholder="e.g. Eko Convention Centre" value={draft.venue} onChange={(e) => set("venue", e.target.value)} />}
       </Field>
-      <Field label="Address" hint="Guests get a Google Maps link built from the venue and address.">
+      <Field label="Address" hint="Guests get a Google Maps direction from the address you provide.">
         {(a) => <TextInput {...a} name="address" value={draft.address} onChange={(e) => set("address", e.target.value)} />}
       </Field>
     </div>
