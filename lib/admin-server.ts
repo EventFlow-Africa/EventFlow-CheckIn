@@ -20,7 +20,8 @@ function app(): App | null {
   // Local testing against the Auth emulator needs no credentials.
   if (process.env.FIREBASE_AUTH_EMULATOR_HOST) return initializeApp({ projectId });
   const clientEmail = process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
-  const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  // Tolerate the usual paste mistakes: wrapping quotes, and "\n" typed as two characters instead of a line break.
+  const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.trim().replace(/^["']|["']$/g, "").replace(/\\n/g, "\n");
   if (!clientEmail || !privateKey) return null;
   return initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
 }
