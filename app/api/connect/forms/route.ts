@@ -1,7 +1,9 @@
 import { adminServices, json } from "@/lib/admin-server";
 import { parseSubmission } from "@/lib/connect-submission";
 import { newCheckinCode, newTicketToken } from "@/lib/ticket";
+import { sendGuestEmail } from "@/lib/email/mail";
 import { createHash } from "node:crypto";
+import { after } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 
 /**
@@ -65,6 +67,7 @@ export async function POST(req: Request) {
       }
       return { status: 201 as const, body: { status: "created", registrationStatus: status, code, ticketUrl: `${origin}/t/${token}` } };
     });
+    if (out.status === 201 && out.body.registrationStatus === "approved") after(() => sendGuestEmail("confirmation", eventRef.id, emailDocId(g.email), origin));
     return json(out.body, out.status);
   } catch (err) {
     console.error("connect forms", err);

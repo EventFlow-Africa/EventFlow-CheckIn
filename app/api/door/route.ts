@@ -1,6 +1,8 @@
 import { adminServices, json } from "@/lib/admin-server";
 import { digitsOf, isCheckinCode, parseScan } from "@/lib/ticket";
+import { sendGuestEmail } from "@/lib/email/mail";
 import { randomInt } from "node:crypto";
+import { after } from "next/server";
 import { FieldValue, type Timestamp } from "firebase-admin/firestore";
 
 /**
@@ -106,6 +108,7 @@ export async function POST(req: Request) {
         tx.update(s.db.doc(`events/${ev.eventId}`), { checkedIn: FieldValue.increment(1) });
         return { result: "ok" as const, name };
       });
+      if (out.result === "ok") after(() => sendGuestEmail("checkin", ev.eventId, regRef!.id, new URL(req.url).origin)); // thank-you email
       return json(out);
     }
     return json({ error: "Unknown action." }, 400);

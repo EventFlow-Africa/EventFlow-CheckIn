@@ -6,6 +6,7 @@ import type { ImportRow } from "./csv-import";
 import { newCheckinCode, newTicketToken } from "./ticket";
 import { emailDocId, toStoredAnswers, type Registration, type RegistrationInput } from "./registration";
 import { getDb } from "./firebase";
+import { requestEmail } from "./email-client";
 
 /**
  * Firestore layout: top-level `events/{eventId}`, each document carries `ownerId` (the Firebase uid).
@@ -194,6 +195,7 @@ export async function registerAttendee(event: EventRecord, input: RegistrationIn
     if (err instanceof FirebaseError && err.code === "permission-denied") throw new RegistrationRejected();
     throw err;
   }
+  if (status === "approved") requestEmail("confirmation", event.id, ref.id, token); // guests waiting for approval are emailed once approved
   return { token, code };
 }
 
@@ -244,6 +246,7 @@ export async function setCheckedIn(eventId: string, registrationId: string, chec
       tx.update(doc(db, EVENTS, eventId), { checkedIn: increment(-1) });
     }
   });
+  if (checkedIn) requestEmail("checkin", eventId, registrationId); // thank-you email (sent once per guest)
 }
 
 /**
@@ -261,6 +264,7 @@ export async function setRegistrationStatus(eventId: string, reg: Pick<Registrat
   if (reg.ticket) batch.update(doc(db, TICKETS, reg.ticket), { status: next }); // keep the attendee's ticket in step
   if (unCheck) batch.update(doc(db, EVENTS, eventId), { checkedIn: increment(-1) });
   await batch.commit();
+  if (next === "approved") requestEmail("confirmation", eventId, reg.id); // approved guests get their confirmation now
 }
 
 /** Live registrations for an event, newest first. Only the owner can read these. */
