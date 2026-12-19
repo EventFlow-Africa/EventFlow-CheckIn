@@ -1,6 +1,7 @@
 "use client";
 
-import { ACCESS_MODES, newInviteCode, normalizeInvite } from "@/lib/event-form";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { ACCESS_MODES, newInviteCode, normalizeInvite, SENDER_NAME_MAX, SUBJECT_MAX } from "@/lib/event-form";
 import { RefreshCw } from "lucide-react";
 import { Field, TextArea, TextInput } from "../fields";
 import type { StepProps } from "./StepDetails";
@@ -12,6 +13,7 @@ const HINTS = {
 } as const;
 
 export function StepAccess({ draft, set, errors }: StepProps) {
+  const { user } = useAuth();
   return (
     <div className="space-y-7">
       <fieldset>
@@ -40,9 +42,28 @@ export function StepAccess({ draft, set, errors }: StepProps) {
         </Field>
       )}
 
-      <Field label="Message after check-in" error={errors.checkinMessage} hint="Emailed to each guest when you check them in. Use {event} and {name}. It carries no code or location.">
-        {(a) => <TextArea {...a} name="checkinMessage" value={draft.checkinMessage} onChange={(e) => set("checkinMessage", e.target.value)} />}
-      </Field>
+      <section className="space-y-5 rounded-xl border border-line bg-surface/60 p-4 sm:p-5">
+        <div>
+          <h3 className="text-[13px] font-semibold">Email after check-in</h3>
+          <p className="mt-1 text-[12.5px] text-muted">Sent to each guest when you check them in. It carries no code or location.</p>
+        </div>
+
+        <Field label="Sender name" optional error={errors.senderName} hint="Who the email appears to be from. Leave empty to use your event name.">
+          {(a) => <TextInput {...a} name="senderName" autoComplete="off" maxLength={SENDER_NAME_MAX} placeholder={draft.name.trim() || "Your event name"} value={draft.senderName} onChange={(e) => set("senderName", e.target.value)} />}
+        </Field>
+
+        <Field label="Subject" error={errors.checkinSubject} hint="Use {event} and {name} to fill in the event and the guest's first name.">
+          {(a) => <TextInput {...a} name="checkinSubject" autoComplete="off" maxLength={SUBJECT_MAX} value={draft.checkinSubject} onChange={(e) => set("checkinSubject", e.target.value)} />}
+        </Field>
+
+        <Field label="Message" error={errors.checkinMessage} hint="Use {event} and {name}.">
+          {(a) => <TextArea {...a} name="checkinMessage" value={draft.checkinMessage} onChange={(e) => set("checkinMessage", e.target.value)} />}
+        </Field>
+
+        <p className="text-[12.5px] text-muted">
+          <span className="font-semibold text-ink">Replies go to</span> {user?.email ?? "your account email"}. Guests who reply to any of this event&apos;s emails reach you directly.
+        </p>
+      </section>
     </div>
   );
 }
