@@ -33,8 +33,13 @@ function app(): App | null {
 }
 
 export function adminServices() {
-  const a = app();
-  return a ? { auth: getAuth(a), db: getFirestore(a) } : null;
+  try {
+    const a = app();
+    return a ? { auth: getAuth(a), db: getFirestore(a) } : null;
+  } catch (err) {
+    console.error("Firebase Admin services failed to start:", err instanceof Error ? err.message : err);
+    return null;
+  }
 }
 
 /** Resolves to the signed-in admin, or the error Response to return. */

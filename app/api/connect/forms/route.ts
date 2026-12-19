@@ -18,6 +18,16 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const emailDocId = (email: string) => createHash("sha256").update(email.trim().toLowerCase()).digest("hex").slice(0, 32);
 
 export async function POST(req: Request) {
+  try {
+    return await handle(req);
+  } catch (err) {
+    // Last resort: always answer with JSON, and say why in the logs.
+    console.error("connect forms crashed:", err);
+    return json({ error: "server_error", message: "Check-in couldn't process this. Try again." }, 500);
+  }
+}
+
+async function handle(req: Request) {
   const s = adminServices();
   if (!s) return json({ error: "server_not_ready" }, 503);
   const key = /^Bearer (efk_[0-9a-f]{36})$/.exec(req.headers.get("authorization") ?? "")?.[1];
