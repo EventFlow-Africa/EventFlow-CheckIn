@@ -29,7 +29,7 @@ export function whenText(local: string) {
 }
 
 const template = (event: DocumentData, kind: Kind): Template =>
-  kind === "checkin" ? { subject: DEFAULTS.checkin.subject, body: str(event.checkinMessage) || DEFAULTS.checkin.body } : DEFAULTS[kind];
+  kind === "checkin" ? { subject: str(event.checkinSubject).trim() || DEFAULTS.checkin.subject, body: str(event.checkinMessage) || DEFAULTS.checkin.body } : DEFAULTS[kind];
 
 export type MailResult = "sent" | "skipped" | "not-configured" | "failed";
 
@@ -56,7 +56,9 @@ export async function sendGuestEmail(kind: Kind, eventId: string, registrationId
       code: str(reg.code),
       ticketUrl: `${origin}/t/${str(reg.ticket)}`,
     });
-    await sendEmail({ to: str(reg.email), ...mail });
+    // Replies go to the organizer's own account email. It is looked up here, never stored on the public event.
+    const replyTo = await s.auth.getUser(str(ev.ownerId)).then((u) => u.email ?? undefined, () => undefined);
+    await sendEmail({ to: str(reg.email), ...mail, fromName: str(ev.senderName).trim() || str(ev.name), replyTo });
     await regRef.update({ [SENT_FIELD[kind]]: FieldValue.serverTimestamp() });
     return "sent";
   } catch (err) {
