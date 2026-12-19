@@ -23,7 +23,13 @@ function app(): App | null {
   // Tolerate the usual paste mistakes: wrapping quotes, and "\n" typed as two characters instead of a line break.
   const privateKey = process.env.FIREBASE_ADMIN_PRIVATE_KEY?.trim().replace(/^["']|["']$/g, "").replace(/\\n/g, "\n");
   if (!clientEmail || !privateKey) return null;
-  return initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
+  try {
+    return initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
+  } catch (err) {
+    // A badly pasted key throws here. Say so in the logs instead of crashing the request with an empty 500.
+    console.error("Firebase Admin setup failed. Check FIREBASE_ADMIN_CLIENT_EMAIL and FIREBASE_ADMIN_PRIVATE_KEY:", err instanceof Error ? err.message : err);
+    return null;
+  }
 }
 
 export function adminServices() {
