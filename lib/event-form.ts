@@ -20,6 +20,10 @@ export type EventDraft = {
   customFields: CustomField[];
   /** Sent to each guest right after they are checked in. Tokens: {event}, {name}. */
   checkinMessage: string;
+  /** Subject line of the after-check-in email. Tokens: {event}, {name}. */
+  checkinSubject: string;
+  /** Name guests see as the sender of this event's emails. Empty means the event name. */
+  senderName: string;
   /** Invitation-only events: the 8-character code guests must enter. Stored apart from the event (owner-only), never in the event document. */
   inviteCode: string;
   access: AccessMode;
@@ -32,7 +36,10 @@ export const CODE_TOKEN = "{code}";
 
 /** Confirmation and reminder emails are fixed (not editable). Only the after-check-in message belongs to the organizer. */
 export const CONFIRMATION_BODY = `Your registration for {event} has been confirmed.\n\n${CODE_TOKEN}\n\nShow this code at the entrance to check-in.`;
-export const DEFAULT_CHECKIN_MESSAGE = "Thank you for checking in to {event}, {name}! We hope you enjoy the event.";
+export const DEFAULT_CHECKIN_MESSAGE = "Thank you for checking in to {event}, {name}! We hope you enjoy the experience.";
+export const DEFAULT_CHECKIN_SUBJECT = "Thanks for checking in to {event}";
+export const SENDER_NAME_MAX = 60;
+export const SUBJECT_MAX = 120;
 
 /** Invitation codes: exactly 8 letters or digits, stored upper-case. */
 export const INVITE_CODE = /^[A-Z0-9]{8}$/;
@@ -78,6 +85,8 @@ export const INITIAL_DRAFT: EventDraft = {
   paused: false,
   customFields: [],
   checkinMessage: DEFAULT_CHECKIN_MESSAGE,
+  checkinSubject: DEFAULT_CHECKIN_SUBJECT,
+  senderName: "",
   inviteCode: "",
   access: "open",
   checkinOpens: "",
@@ -168,6 +177,10 @@ export function validateStep(step: number, d: EventDraft): Errors {
   if (step === 3) {
     if (d.access === "invitation" && !INVITE_CODE.test(d.inviteCode)) e.inviteCode = "The invitation code must be exactly 8 letters or digits.";
     if (!d.checkinMessage.trim()) e.checkinMessage = "Write the message guests get after checking in.";
+    if (!d.checkinSubject.trim()) e.checkinSubject = "Write a subject line for the email.";
+    else if (d.checkinSubject.length > SUBJECT_MAX) e.checkinSubject = `Keep the subject under ${SUBJECT_MAX} characters.`;
+    if (d.senderName.length > SENDER_NAME_MAX) e.senderName = `Keep the sender name under ${SENDER_NAME_MAX} characters.`;
+    else if (/[<>"\r\n]/.test(d.senderName)) e.senderName = "Use letters, numbers and simple punctuation only.";
   }
   return e;
 }
@@ -215,6 +228,8 @@ export function draftFields(d: EventDraft): EventFields {
     coverUrl: d.coverUrl.trim(),
     venue: d.venue.trim(),
     address: d.address.trim(),
+    senderName: d.senderName.trim(),
+    checkinSubject: d.checkinSubject.trim(),
     capacity: String(Number(d.capacity) || 0),
   };
 }
@@ -279,6 +294,8 @@ export function docToDraft(d: Record<string, unknown>): EventDraft {
         required: bool(f.required, false), options: str(f.options),
       })),
     checkinMessage: str(d.checkinMessage) || I.checkinMessage,
+    checkinSubject: str(d.checkinSubject) || I.checkinSubject,
+    senderName: str(d.senderName),
     inviteCode: "",
     access: oneOf(d.access, ["open", "approval", "invitation"], I.access),
     checkinOpens: str(d.checkinOpens) || str(d.start) /* older events used "start" */,
