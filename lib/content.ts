@@ -45,7 +45,7 @@ export const NAV_LINKS = [
   { label: "Product", href: "#product", id: "product" },
   { label: "How It Works", href: "#how-it-works", id: "how-it-works" },
   { label: "Use Cases", href: "#use-cases", id: "use-cases" },
-  { label: "Pricing", href: "#pricing", id: "pricing" },
+  { label: "Pricing", href: "/pricing", id: "pricing" },
 ] as const;
 
 /** Navigation for standalone pages (pricing, etc.): sections live on the landing page. */
