@@ -74,3 +74,17 @@ export async function isEventOwner(req: Request, eventId: string): Promise<boole
     return false;
   }
 }
+
+/** The signed-in, email-verified organizer behind a request's Bearer token, or null. */
+export async function verifiedUser(req: Request): Promise<{ uid: string; email: string } | null> {
+  const services = adminServices();
+  const token = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
+  if (!services || !token) return null;
+  try {
+    const t = await services.auth.verifyIdToken(token);
+    if (!t.email_verified || !t.email) return null;
+    return { uid: t.uid, email: t.email };
+  } catch {
+    return null;
+  }
+}

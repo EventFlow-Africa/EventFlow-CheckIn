@@ -1,13 +1,12 @@
 "use client";
 
-import { CREDITS } from "@/lib/dashboard";
 import { Check, Field, TextInput } from "../fields";
 import type { StepProps } from "./StepDetails";
 
-export function StepRegistration({ draft, set, errors }: StepProps) {
+export function StepRegistration({ draft, set, errors, credits }: StepProps & { credits: number }) {
   const cap = Number(draft.capacity);
   const valid = Number.isInteger(cap) && cap > 0;
-  const pct = valid ? Math.min(100, (cap / CREDITS.available) * 100) : 0;
+  const pct = valid ? Math.min(100, (cap / credits) * 100) : 0;
 
   return (
     <div className="grid gap-x-7 gap-y-6 sm:grid-cols-2">
@@ -22,9 +21,9 @@ export function StepRegistration({ draft, set, errors }: StepProps) {
         {(a) => <TextInput {...a} name="capacity" type="number" inputMode="numeric" min={1} value={draft.capacity} onChange={(e) => set("capacity", e.target.value)} />}
       </Field>
       <div className="sm:pt-9">
-        <p className="text-[13.5px] text-muted">{CREDITS.available} attendee credits available in your workspace</p>
+        <p className="text-[13.5px] text-muted">{credits} attendee credits available in your workspace</p>
         <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-          <div className={`h-full rounded-full transition-all duration-500 ${valid && cap <= CREDITS.available ? "bg-navy" : "bg-red-400"}`} style={{ width: `${pct}%` }} />
+          <div className={`h-full rounded-full transition-all duration-500 ${valid && cap <= credits ? "bg-navy" : "bg-red-400"}`} style={{ width: `${pct}%` }} />
         </div>
       </div>
 

@@ -3,6 +3,7 @@
 import { useDashboard } from "@/components/dashboard/DashboardProvider";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { LINKS } from "@/lib/content";
+import { useCredits } from "@/hooks/useCredits";
 import { INITIAL_DRAFT, STEPS, validateForPublish, validateStep, type Errors, type EventDraft } from "@/lib/event-form";
 import { createEvent, dbErrorMessage, setEventState, updateEvent } from "@/lib/events-db";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -27,6 +28,7 @@ type EditProps = { eventId: string; initial: EventDraft; status: "draft" | "publ
 export function CreateEventWizard({ edit }: { edit?: EditProps }) {
   const router = useRouter();
   const { notify } = useDashboard();
+  const { total: credits } = useCredits();
   const { user } = useAuth();
   const shake = useAnimationControls();
   const body = useRef<HTMLDivElement>(null);
@@ -64,7 +66,7 @@ export function CreateEventWizard({ edit }: { edit?: EditProps }) {
   };
 
   const next = () => {
-    const e = validateStep(step, draft);
+    const e = validateStep(step, draft, credits);
     if (Object.keys(e).length) return fail(e);
     setErrors({});
     goTo(step + 1);
@@ -72,13 +74,13 @@ export function CreateEventWizard({ edit }: { edit?: EditProps }) {
 
   const finish = async (mode: "draft" | "publish") => {
     if (mode === "draft") {
-      const e = validateStep(0, draft);
+      const e = validateStep(0, draft, credits);
       if (e.name) {
         goTo(0);
         return fail({ name: e.name });
       }
     } else {
-      const { errors: e, step: at } = validateForPublish(draft);
+      const { errors: e, step: at } = validateForPublish(draft, credits);
       if (Object.keys(e).length) {
         notify("Fix the highlighted fields to publish.");
         if (at !== step) goTo(at);
@@ -153,7 +155,7 @@ export function CreateEventWizard({ edit }: { edit?: EditProps }) {
                 transition={{ duration: 0.22, ease: "easeOut" }}
               >
                 {step === 0 && <StepDetails {...props} />}
-                {step === 1 && <StepRegistration {...props} />}
+                {step === 1 && <StepRegistration {...props} credits={credits} />}
                 {step === 2 && <StepForm {...props} />}
                 {step === 3 && <StepAccess {...props} />}
                 {step === 4 && <StepReview draft={draft} onEdit={(s) => goTo(s)} />}
@@ -189,7 +191,7 @@ export function CreateEventWizard({ edit }: { edit?: EditProps }) {
               ) : busy === "done" ? (
                 <><Check className="size-4" /> Done</>
               ) : (
-                <>{last ? (edit?.status === "published" ? "Save changes" : "Publish event") : "Continue"} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></>
+                <>{last ? (edit?.status === "published" ? "Save changes" : "Publish event") : "Next"} <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" /></>
               )}
             </button>
           </div>

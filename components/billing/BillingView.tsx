@@ -4,18 +4,66 @@ import { Modal } from "@/components/dashboard/Modal";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Counter } from "@/components/ui/Counter";
 import { CREDIT_PACKAGES, PACKAGE_FEATURES } from "@/lib/content";
-import { CREDITS, CREDIT_HISTORY } from "@/lib/dashboard";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useDashboard } from "@/components/dashboard/DashboardProvider";
+import { useCredits } from "@/hooks/useCredits";
+import { confirmPayment, startCheckout, watchPayments, type PaymentRow } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import { Check, CreditCard, Lock, Receipt } from "lucide-react";
-import { useState } from "react";
+import { Check, CreditCard, Loader2, Lock, Receipt } from "lucide-react";
+import { useEffect, useState } from "react";
 
 type Pack = (typeof CREDIT_PACKAGES)[number];
 const naira = (n: number) => `₦${n.toLocaleString("en-US")}`;
 const BASE_RATE = CREDIT_PACKAGES[0].per;
+const when = (ms: number) => (ms ? new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Just now");
+const STATUS: Record<string, { label: string; tone: string }> = {
+  paid: { label: "Paid", tone: "bg-emerald-50 text-emerald-700" },
+  pending: { label: "Awaiting payment", tone: "bg-amber-50 text-amber-700" },
+};
+const FAILED = { label: "Failed", tone: "bg-red-50 text-red-700" };
 
 export function BillingView() {
+  const { user } = useAuth();
+  const { notify } = useDashboard();
+  const { free, purchased, total } = useCredits();
   const [selected, setSelected] = useState<Pack | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState("");
+  const [payments, setPayments] = useState<PaymentRow[]>([]);
+
+  useEffect(() => {
+    if (!user) return;
+    return watchPayments(user.uid, setPayments);
+  }, [user]);
+
+  // Paystack sends the organizer back here with ?reference=... after paying. Confirm it right away.
+  useEffect(() => {
+    if (!user) return;
+    const reference = new URLSearchParams(window.location.search).get("reference");
+    if (!reference) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    void confirmPayment(reference)
+      .then((r) => {
+        if (r.state === "paid" || r.state === "already") notify(`Payment received. ${r.credits?.toLocaleString("en-US") ?? ""} credits were added to your balance.`);
+        else if (r.state === "pending") notify("Your payment is still being confirmed. Your credits will appear here shortly.");
+        else notify("The payment didn't go through. You were not charged.");
+      })
+      .catch((err: unknown) => notify(err instanceof Error ? err.message : "We couldn't confirm the payment yet. It will be added automatically once it clears."));
+  }, [user, notify]);
+
+  const pay = async () => {
+    if (!selected || paying) return;
+    setPaying(true);
+    setPayError("");
+    try {
+      window.location.assign(await startCheckout(selected.credits));
+    } catch (err) {
+      setPayError(err instanceof Error ? err.message : "We couldn't start the payment. Please try again.");
+      setPaying(false);
+    }
+  };
+  const paid = payments.filter((p) => p.status === "paid");
 
   return (
     <div className="mx-auto max-w-[1000px] px-4 pb-14 pt-8 sm:px-6 lg:px-9">
@@ -26,11 +74,11 @@ export function BillingView() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 id="balance-title" className="text-[13px] font-semibold text-muted">Available credits</h2>
-            <p className="display mt-2 text-[2.6rem] tabular-nums"><Counter value={CREDITS.available} /></p>
+            <p className="display mt-2 text-[2.6rem] tabular-nums"><Counter value={total} /></p>
             <p className="mt-1 text-[12.5px] text-muted">One credit covers one confirmed attendee. Check-ins never use extra credits.</p>
           </div>
-          <dl className="grid grid-cols-3 gap-x-8 text-[12px]">
-            {[["Reserved", CREDITS.reserved], ["Used", CREDITS.used], ["Purchased", CREDITS.purchased]].map(([k, v]) => (
+          <dl className="grid grid-cols-2 gap-x-8 text-[12px]">
+            {[["Free credits", free], ["Purchased", purchased]].map(([k, v]) => (
               <div key={k}><dt className="text-muted">{k}</dt><dd className="mt-1 text-[1.1rem] font-semibold tabular-nums">{v}</dd></div>
             ))}
           </dl>
@@ -81,39 +129,57 @@ export function BillingView() {
       {/* History */}
       <section aria-labelledby="history-title" className="mt-12">
         <h2 id="history-title" className="text-[1.35rem] font-semibold tracking-tight">Credit history</h2>
-        <ul className="mt-4 border-t border-line">
-          {CREDIT_HISTORY.map((h) => (
-            <li key={h.id} className="flex items-center justify-between gap-4 border-b border-line py-4">
-              <div><p className="text-[14px] font-semibold">{h.title}</p><p className="mt-1 text-[12px] text-muted">{h.detail}</p></div>
-              <span className={cn("text-[14px] font-medium tabular-nums", h.amount > 0 ? "text-navy" : "text-muted")}>{h.amount > 0 ? "+" : "−"}{Math.abs(h.amount)}</span>
-            </li>
-          ))}
-        </ul>
+        {paid.length ? (
+          <ul className="mt-4 border-t border-line">
+            {paid.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-4 border-b border-line py-4">
+                <div><p className="text-[14px] font-semibold">Bought {p.credits.toLocaleString("en-US")} credits</p><p className="mt-1 text-[12px] text-muted">{when(p.createdAt)}</p></div>
+                <span className="text-[14px] font-medium tabular-nums text-navy">+{p.credits.toLocaleString("en-US")}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 border-t border-line pt-4 text-[13px] text-muted">Credits you buy will be listed here.</p>
+        )}
       </section>
 
       <section aria-labelledby="payments-title" className="mt-12">
         <h2 id="payments-title" className="text-[1.35rem] font-semibold tracking-tight">Payments</h2>
-        <div className="mt-4 rounded-xl border border-dashed border-line bg-white px-6 py-10 text-center">
-          <Receipt className="mx-auto size-6 text-muted" />
-          <p className="mt-3 text-sm font-semibold">No payments yet</p>
-          <p className="mt-1 text-[13px] text-muted">Your purchases and receipts will appear here.</p>
-        </div>
+        {payments.length ? (
+          <ul className="mt-4 border-t border-line">
+            {payments.map((p) => {
+              const st = STATUS[p.status] ?? FAILED;
+              return (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line py-4">
+                  <div><p className="text-[14px] font-semibold">{p.credits.toLocaleString("en-US")} credits · {naira(p.amount)}</p><p className="mt-1 text-[12px] text-muted">{when(p.createdAt)} · Ref {p.id.slice(-8)}</p></div>
+                  <span className={cn("rounded-md px-2 py-0.5 text-[11px] font-semibold", st.tone)}>{st.label}</span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="mt-4 rounded-xl border border-dashed border-line bg-white px-6 py-10 text-center">
+            <Receipt className="mx-auto size-6 text-muted" />
+            <p className="mt-3 text-sm font-semibold">No payments yet</p>
+            <p className="mt-1 text-[13px] text-muted">Your purchases and receipts will appear here.</p>
+          </div>
+        )}
       </section>
 
-      {/* Order summary: the payment step is added once a payment provider is connected. */}
-      <Modal open={!!selected} onClose={() => setSelected(null)} title="Order summary" description="Review your purchase.">
+      <Modal open={!!selected} onClose={() => { if (!paying) { setSelected(null); setPayError(""); } }} title="Order summary" description="Review your purchase.">
         {selected && (
           <div>
             <dl className="divide-y divide-line rounded-lg border border-line text-[14px]">
               <div className="flex justify-between px-4 py-3"><dt className="text-muted">Credits</dt><dd className="font-semibold tabular-nums">{selected.credits.toLocaleString("en-US")}</dd></div>
               <div className="flex justify-between px-4 py-3"><dt className="text-muted">Rate</dt><dd className="font-semibold tabular-nums">{naira(selected.per)} per attendee</dd></div>
               <div className="flex justify-between px-4 py-3"><dt className="font-semibold">Total</dt><dd className="display text-[1.2rem] tabular-nums">{naira(selected.price)}</dd></div>
-              <div className="flex justify-between px-4 py-3"><dt className="text-muted">New balance</dt><dd className="font-semibold tabular-nums">{(CREDITS.available + selected.credits).toLocaleString("en-US")}</dd></div>
+              <div className="flex justify-between px-4 py-3"><dt className="text-muted">New balance</dt><dd className="font-semibold tabular-nums">{(total + selected.credits).toLocaleString("en-US")}</dd></div>
             </dl>
-            <button type="button" disabled data-autofocus className="mt-5 flex h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-navy/40 text-[14px] font-semibold text-white">
-              <CreditCard className="size-4" /> Pay {naira(selected.price)}
+            {payError && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-[13px] text-red-700">{payError}</p>}
+            <button type="button" data-autofocus onClick={() => void pay()} disabled={paying} className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-navy text-[14px] font-semibold text-white transition hover:bg-navy-deep active:scale-[0.99] disabled:cursor-wait disabled:opacity-70">
+              {paying ? <><Loader2 className="size-4 animate-spin" /> Opening secure checkout…</> : <><CreditCard className="size-4" /> Pay {naira(selected.price)}</>}
             </button>
-            <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[12px] text-muted"><Lock className="mt-0.5 size-3.5 shrink-0" /> Online payment isn&apos;t switched on yet. Your balance won&apos;t change.</p>
+            <p className="mt-3 flex items-start justify-center gap-1.5 text-center text-[12px] text-muted"><Lock className="mt-0.5 size-3.5 shrink-0" /> You&apos;ll pay on Paystack&apos;s secure page. Credits are added as soon as the payment is confirmed.</p>
           </div>
         )}
       </Modal>

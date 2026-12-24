@@ -1,15 +1,12 @@
 "use client";
 
 import { CreditsPanel } from "@/components/dashboard/CreditsPanel";
-import { useDashboard } from "@/components/dashboard/DashboardProvider";
-import { DemoControls } from "@/components/dashboard/DemoWorkspace";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { useSyncExternalStore } from "react";
 import { EcosystemList } from "./EcosystemList";
 import { ProfileForm } from "./ProfileForm";
 
 export function SettingsView() {
-  const { scenario, setScenario } = useDashboard();
   // The saved profile is only readable in the browser; remount the form once it is, so it starts from the saved values.
   const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
 
@@ -23,8 +20,7 @@ export function SettingsView() {
       </section>
 
       <div className="mt-10 space-y-8">
-        <CreditsPanel showHistory />
-        <DemoControls scenario={scenario} onScenario={setScenario} onReset={() => setScenario("active")} />
+        <CreditsPanel />
       </div>
 
       <EcosystemList />

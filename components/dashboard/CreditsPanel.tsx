@@ -3,22 +3,21 @@
 import { LINKS } from "@/lib/content";
 import Link from "next/link";
 import { Counter } from "@/components/ui/Counter";
-import { CREDITS, CREDIT_HISTORY } from "@/lib/dashboard";
+import { useCredits } from "@/hooks/useCredits";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { Link2, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 
 const METRICS = [
-  { key: "available", label: "Available", hint: "Ready to assign to new attendees" },
-  { key: "reserved", label: "Reserved for events", hint: "Held for confirmed registrations" },
-  { key: "used", label: "Used", hint: "Attendees already confirmed" },
+  { key: "total", label: "Available", hint: "Ready to use for attendees" },
+  { key: "free", label: "Free credits", hint: "Starter credits from EventFlow" },
   { key: "purchased", label: "Purchased", hint: "Credits you bought" },
-  { key: "promotional", label: "Promotional", hint: "Free credits from EventFlow" },
 ] as const;
 
-export function CreditsPanel({ showHistory = false }: { showHistory?: boolean }) {
+export function CreditsPanel() {
   const [hovered, setHovered] = useState<string | null>(null);
+  const live = useCredits();
 
   return (
     <motion.section
@@ -44,7 +43,7 @@ export function CreditsPanel({ showHistory = false }: { showHistory?: boolean })
         </Link>
       </div>
 
-      <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-x-5">
+      <dl className="mt-6 grid grid-cols-3 gap-x-6 gap-y-5">
         {METRICS.map((m, i) => (
           <div key={m.key} className="group relative pt-3" onMouseEnter={() => setHovered(m.key)} onMouseLeave={() => setHovered(null)}>
             <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-line" />
@@ -58,40 +57,12 @@ export function CreditsPanel({ showHistory = false }: { showHistory?: boolean })
             />
             <dt className="text-[11.5px] text-muted">{m.label}</dt>
             <dd className="display mt-2 text-[1.5rem] tabular-nums">
-              <Counter value={CREDITS[m.key]} />
+              <Counter value={live[m.key]} />
             </dd>
             <p className={cn("pointer-events-none absolute left-0 top-full z-10 mt-1 whitespace-nowrap text-[11px] text-muted transition-all duration-300", hovered === m.key ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0")}>{m.hint}</p>
           </div>
         ))}
       </dl>
-      <p className="mt-7 text-[12px] text-muted">
-        WhatsApp message credits: {CREDITS.whatsapp} · WhatsApp messaging is not connected yet.
-      </p>
-
-      {showHistory && (
-        <div className="mt-6">
-          <h3 className="text-[15px] font-semibold">Credit history</h3>
-          <ul className="mt-3 border-t border-line">
-            {CREDIT_HISTORY.map((h, i) => (
-              <motion.li
-                key={h.id}
-                initial={{ opacity: 0, x: -14 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="-mx-3 flex items-center justify-between gap-4 border-b border-line px-3 py-4 transition-colors hover:bg-surface"
-              >
-                <div>
-                  <p className="text-[14px] font-semibold">{h.title}</p>
-                  <p className="mt-1 text-[12px] text-muted">{h.detail}</p>
-                </div>
-                <span className={cn("text-[14px] font-medium tabular-nums", h.amount > 0 ? "text-navy" : "text-muted")}>
-                  {h.amount > 0 ? "+" : "−"}{Math.abs(h.amount)}
-                </span>
-              </motion.li>
-            ))}
-          </ul>
-        </div>
-      )}    </motion.section>
+    </motion.section>
   );
 }

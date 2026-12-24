@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { CircleCheck } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { type Profile, type ScenarioId } from "@/lib/dashboard";
+import { type Profile } from "@/lib/dashboard";
 import { signOutUser } from "@/lib/auth";
 import { LINKS } from "@/lib/content";
 import { useRouter } from "next/navigation";
@@ -16,8 +16,6 @@ type DashboardContextValue = {
   notify: (message: string) => void;
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
-  scenario: ScenarioId;
-  setScenario: (id: ScenarioId) => void;
   profile: Profile;
   /** Saves to the Firebase account, so it follows the organizer across devices. */
   saveProfile: (profile: Profile) => Promise<void>;
@@ -37,7 +35,6 @@ export function useDashboard() {
 export function DashboardProvider({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
-  const [scenario, setScenario] = useState<ScenarioId>("active");
   const { user, rev, refreshUser } = useAuth();
   const router = useRouter();
   const saveProfile = useCallback(async (next: Profile) => {
@@ -67,8 +64,8 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const value = useMemo(
-    () => ({ openConnect: () => setConnectOpen(true), notify, sidebarOpen, setSidebarOpen, scenario, setScenario, profile, saveProfile, signOut }),
-    [notify, sidebarOpen, scenario, profile, saveProfile, signOut],
+    () => ({ openConnect: () => setConnectOpen(true), notify, sidebarOpen, setSidebarOpen, profile, saveProfile, signOut }),
+    [notify, sidebarOpen, profile, saveProfile, signOut],
   );
 
   return (

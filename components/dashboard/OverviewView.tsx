@@ -2,24 +2,22 @@
 
 import { LINKS } from "@/lib/content";
 import { useWorkspaceEvents } from "@/lib/events-store";
-import { buildDemoEvents, overviewStats } from "@/lib/dashboard";
+import { overviewStats } from "@/lib/dashboard";
 import { motion } from "framer-motion";
 import { ArrowRight, Link2, Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { CreditsPanel } from "./CreditsPanel";
 import { useDashboard } from "./DashboardProvider";
-import { DemoWorkspace } from "./DemoWorkspace";
 import { EventCard } from "./EventCard";
 import { EventSkeleton } from "./EventSkeleton";
 import { LoadError } from "./LoadError";
 import { StatsGrid } from "./StatsGrid";
 
 export function OverviewView() {
-  const { openConnect, scenario, setScenario } = useDashboard();
+  const { openConnect } = useDashboard();
   const { events, loading, error } = useWorkspaceEvents();
   const stats = useMemo(() => overviewStats(events), [events]);
-  const demoEvents = useMemo(() => buildDemoEvents(scenario), [scenario]);
 
   return (
     <div className="mx-auto max-w-[1100px] px-4 pb-10 pt-8 sm:px-6 lg:px-9">
@@ -79,8 +77,6 @@ export function OverviewView() {
           ))}
         </div>
       </section>
-
-      <DemoWorkspace scenario={scenario} onScenario={setScenario} onReset={() => setScenario("active")} events={demoEvents} />
 
       <footer className="mt-12 flex flex-wrap justify-between gap-2 text-[11px] text-muted">
         <span>Every registration accounted for. Every attendee recognized.</span>

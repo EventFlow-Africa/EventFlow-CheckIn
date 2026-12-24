@@ -4,6 +4,7 @@ import { useDashboard } from "@/components/dashboard/DashboardProvider";
 import { LoadError } from "@/components/dashboard/LoadError";
 import { Modal } from "@/components/dashboard/Modal";
 import { LINKS } from "@/lib/content";
+import { useCredits } from "@/hooks/useCredits";
 import { validateForPublish, type EventRecord } from "@/lib/event-form";
 import { dbErrorMessage, setEventState } from "@/lib/events-db";
 import { useEventRecord, useRegistrations } from "@/lib/events-store";
@@ -42,6 +43,7 @@ export function EventWorkspace({ id }: { id: string }) {
 
 function Loaded({ event }: { event: EventRecord }) {
   const { notify } = useDashboard();
+  const { total: credits } = useCredits();
   const { rows, loading: regsLoading, error: regsError } = useRegistrations(event.id);
   const [tab, setTab] = useState<Tab>("Overview");
   const [busy, setBusy] = useState<"publish" | "pause" | null>(null);
@@ -66,7 +68,7 @@ function Loaded({ event }: { event: EventRecord }) {
   };
 
   const publish = () => {
-    const { errors } = validateForPublish(d);
+    const { errors } = validateForPublish(d, credits);
     if (Object.keys(errors).length) return notify("Finish the event details first. Open Edit to see what's missing.");
     void run("publish", { status: "published" }, "Event published. Your registration page is live.");
   };
