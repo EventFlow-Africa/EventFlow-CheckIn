@@ -28,7 +28,10 @@ export async function POST(req: Request) {
     if (!tx.authorization_url) throw new Error("no checkout address");
     return json({ url: tx.authorization_url, reference });
   } catch (err) {
-    console.error("paystack checkout", err);
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error("paystack checkout:", detail);
+    // 401 / 403 from Paystack means the key itself was refused (wrong key, wrong mode, or missing permission).
+    if (/^Paystack (401|403)/.test(detail)) return json({ error: "The payment provider rejected our key. Check PAYSTACK_SECRET_KEY and its permissions." }, 500);
     return json({ error: "We couldn't start the payment. Please try again." }, 500);
   }
 }
