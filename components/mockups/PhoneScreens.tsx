@@ -3,17 +3,15 @@
 import { useTyped } from "@/hooks/useTyped";
 import { cn } from "@/lib/utils";
 import { motion, type Variants } from "framer-motion";
-import { ArrowRight, CheckCheck, CircleCheck, Loader2, ShieldCheck } from "lucide-react";
+import { CheckCheck, CircleCheck, Loader2, ShieldCheck } from "lucide-react";
 import { QrArt } from "./QrArt";
 
-export type CheckinPhase = "idle" | "typing" | "press" | "loading" | "success";
+export type DoorPhase = "scan" | "verify" | "success";
 
-/** The looping "screen recording" used next to "A code. And they're in." */
-export const CHECKIN_STEPS = [
-  { id: "idle", ms: 900 },
-  { id: "typing", ms: 1800 },
-  { id: "press", ms: 600 },
-  { id: "loading", ms: 1200 },
+/** The looping "screen recording" next to "A scan. And they're in." (the door team's phone). */
+export const DOOR_STEPS = [
+  { id: "scan", ms: 2600 },
+  { id: "verify", ms: 900 },
   { id: "success", ms: 4800 },
 ] as const;
 
@@ -21,8 +19,6 @@ export const HERO_STEPS = [
   { id: "scan", ms: 2600 },
   { id: "success", ms: 5200 },
 ] as const;
-
-export const TICKET_CODE = "EF-2026-83495";
 
 function MiniLogo() {
   return (
@@ -46,59 +42,6 @@ function SecureFooter() {
   );
 }
 
-/** Welcome → type code → press Continue → verifying. One component so typed text persists. */
-export function WelcomeScreen({ phase }: { phase: CheckinPhase }) {
-  const typed = useTyped(TICKET_CODE, phase !== "idle", { speed: 70 });
-  const focused = phase === "typing";
-  return (
-    <div className="flex h-full flex-col items-center px-5 pt-8">
-      <MiniLogo />
-      <h3 className="mt-7 text-center text-[17px] font-extrabold leading-snug text-ink">
-        Welcome to Future Leaders Conference.
-      </h3>
-      <p className="mt-2 text-[9.5px] text-muted">Enter your unique ticket code.</p>
-      <div
-        className={cn(
-          "mt-5 w-full rounded-lg border bg-white px-3 py-2.5 text-[11px] font-medium text-ink transition-all duration-300",
-          focused ? "border-navy ring-4 ring-navy/10" : "border-line",
-        )}
-      >
-        <span className="tabular-nums tracking-wide">{typed}</span>
-        {phase !== "loading" && phase !== "press" && (
-          <span className="ml-px inline-block h-3 w-px translate-y-0.5 animate-blink bg-ink" />
-        )}
-        {phase === "idle" && <span className="text-muted/60">Ticket code</span>}
-      </div>
-      <motion.div
-        animate={{ scale: phase === "press" ? 0.95 : 1 }}
-        transition={{ type: "spring", stiffness: 500, damping: 18 }}
-        className="relative mt-3 flex w-full items-center justify-center gap-2 overflow-hidden rounded-lg bg-navy py-2.5 text-[11px] font-semibold text-white"
-      >
-        {phase === "press" && (
-          <motion.span
-            className="absolute size-6 rounded-full bg-white/40"
-            initial={{ scale: 0, opacity: 0.8 }}
-            animate={{ scale: 14, opacity: 0 }}
-            transition={{ duration: 0.6 }}
-          />
-        )}
-        {phase === "loading" ? (
-          <>
-            <Loader2 className="size-3.5 animate-spin" /> Verifying…
-          </>
-        ) : (
-          <>
-            Continue <ArrowRight className="size-3.5" />
-          </>
-        )}
-      </motion.div>
-      <div className="mt-auto pb-5">
-        <SecureFooter />
-      </div>
-    </div>
-  );
-}
-
 const container: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: 0.12, delayChildren: 0.05 } },
@@ -109,7 +52,7 @@ const rise: Variants = {
 };
 
 export function SuccessScreen() {
-  const name = useTyped("John Doe", true, { speed: 85, delay: 1000 });
+  const name = useTyped("Ada Okafor", true, { speed: 85, delay: 1000 });
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="flex h-full flex-col items-center px-5 pt-7">
       <motion.div variants={rise}>
@@ -142,10 +85,10 @@ export function SuccessScreen() {
         </svg>
       </div>
       <motion.h3 variants={rise} className="mt-4 text-[17px] font-extrabold text-ink">
-        You&apos;re checked in!
+        Checked in!
       </motion.h3>
       <motion.p variants={rise} className="mt-1 text-center text-[9px] text-muted">
-        Welcome to Future Leaders Conference.
+        Future Leaders Conference
       </motion.p>
       <motion.p variants={rise} className="mt-3 min-h-[20px] text-[15px] font-bold text-ink">
         {name}
@@ -155,14 +98,14 @@ export function SuccessScreen() {
         variants={rise}
         className="relative mt-2 w-full overflow-hidden rounded-xl border border-line bg-surface px-3 py-3 text-center"
       >
-        <p className="text-[6.5px] font-semibold uppercase tracking-[0.25em] text-muted">Ticket category</p>
+        <p className="text-[6.5px] font-semibold uppercase tracking-[0.25em] text-muted">Guest code</p>
         <motion.p
           initial={{ scale: 0.7, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.7, type: "spring", stiffness: 300, damping: 14 }}
           className="mt-1 text-[18px] font-extrabold tracking-tight text-navy"
         >
-          VIP ACCESS
+          4827 1936
         </motion.p>
         <motion.span
           aria-hidden
@@ -176,7 +119,7 @@ export function SuccessScreen() {
         <CircleCheck className="size-3" /> Successfully checked in
       </motion.p>
       <motion.p variants={rise} className="mt-0.5 text-[8.5px] text-muted">
-        Welcome to the event!
+        Ready for the next guest.
       </motion.p>
       <motion.div variants={rise} className="mt-auto pb-5">
         <SecureFooter />
@@ -186,7 +129,7 @@ export function SuccessScreen() {
 }
 
 /** Camera view with a sweeping scan line, used before the success screen in the hero phone. */
-export function ScanScreen() {
+export function ScanScreen({ verifying = false }: { verifying?: boolean }) {
   return (
     <div className="flex h-full flex-col items-center px-5 pt-7">
       <MiniLogo />
@@ -214,7 +157,7 @@ export function ScanScreen() {
         />
       </div>
       <p className="mt-3 flex items-center gap-1.5 text-[9px] font-medium text-muted">
-        <Loader2 className="size-3 animate-spin" /> Looking for a code…
+        <Loader2 className="size-3 animate-spin" /> {verifying ? "Verifying ticket…" : "Looking for a code…"}
       </p>
       <div className="mt-auto pb-5">
         <SecureFooter />

@@ -151,7 +151,7 @@ export const STEPS: { id: string; title: string; tab: string; text: string; icon
     id: "track",
     tab: "Track attendance live",
     title: "Track attendance live",
-    text: "Watch arrivals roll in by ticket category as they happen, and know exactly who actually attended.",
+    text: "Watch arrivals roll in as they happen, and know exactly who actually attended.",
     icon: Activity,
   },
 ];
@@ -222,7 +222,7 @@ export const USE_CASES: UseCase[] = [
     icon: Store,
     palette: { from: "#ffe2cc", to: "#ffd6ec", accent: "#c2410c" },
     pass: { event: "Lagos Expo Day", guest: "Zainab Bello", category: "Exhibitor", code: "EF-2026-64419" },
-    chips: ["Ticket categories", "Door team ready"],
+    chips: ["Guest approval", "Door team ready"],
   },
 ];
 
@@ -249,7 +249,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "Do attendees need to download an app?",
-    a: "No. Attendees scan your event QR code and check in from their phone. No app download and no attendee account.",
+    a: "No. Guests register on a web page and get a QR ticket they open on their phone. Your door team scans it in the browser or types the code, so there is nothing to install on either side.",
   },
   {
     q: "Does every attendee get a unique code?",

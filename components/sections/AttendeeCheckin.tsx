@@ -4,17 +4,17 @@ import { Container } from "@/components/ui/Container";
 import { LineReveal } from "@/components/ui/LineReveal";
 import { Reveal } from "@/components/ui/Reveal";
 import { PhoneFrame } from "@/components/mockups/PhoneFrame";
-import { CHECKIN_STEPS, SuccessScreen, WelcomeScreen, type CheckinPhase } from "@/components/mockups/PhoneScreens";
+import { DOOR_STEPS, ScanScreen, SuccessScreen, type DoorPhase } from "@/components/mockups/PhoneScreens";
 import { useSequence } from "@/hooks/useSequence";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion, useInView, useScroll, useTransform } from "framer-motion";
 import { Check } from "lucide-react";
 import { useRef } from "react";
 
-const PILLS: { label: string; on: CheckinPhase[] }[] = [
-  { label: "Enter code", on: ["idle", "typing"] },
-  { label: "Verify", on: ["press", "loading"] },
-  { label: "You're in", on: ["success"] },
+const PILLS: { label: string; on: DoorPhase[] }[] = [
+  { label: "Scan", on: ["scan"] },
+  { label: "Verify", on: ["verify"] },
+  { label: "Checked in", on: ["success"] },
 ];
 
 function Bullet({ children, delay }: { children: string; delay: number }) {
@@ -47,7 +47,7 @@ function Bullet({ children, delay }: { children: string; delay: number }) {
 export function AttendeeCheckin() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-15%" });
-  const phase = useSequence(CHECKIN_STEPS, inView);
+  const phase = useSequence(DOOR_STEPS, inView);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const phoneY = useTransform(scrollYProgress, [0, 1], [40, -40]);
   const blobY = useTransform(scrollYProgress, [0, 1], [-30, 30]);
@@ -64,14 +64,14 @@ export function AttendeeCheckin() {
                 <PhoneFrame>
                   <AnimatePresence mode="wait">
                     <motion.div
-                      key={phase === "success" ? "success" : "welcome"}
+                      key={phase === "success" ? "success" : "scan"}
                       className="h-full"
                       initial={{ opacity: 0, x: 24 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -24 }}
                       transition={{ duration: 0.3 }}
                     >
-                      {phase === "success" ? <SuccessScreen /> : <WelcomeScreen phase={phase} />}
+                      {phase === "success" ? <SuccessScreen /> : <ScanScreen verifying={phase === "verify"} />}
                     </motion.div>
                   </AnimatePresence>
                 </PhoneFrame>
@@ -81,15 +81,15 @@ export function AttendeeCheckin() {
 
           <div>
             <Reveal y={10}>
-              <p className="text-xs font-bold uppercase tracking-wide text-navy">Attendee check-in</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-navy">Door check-in</p>
             </Reveal>
-            <LineReveal lines={["A code.", "And they're in."]} className="mt-4 text-4xl md:text-5xl" />
+            <LineReveal lines={["A scan.", "And they're in."]} className="mt-4 text-4xl md:text-5xl" />
             <Reveal delay={0.3} className="mt-6 max-w-md text-[15px] leading-relaxed text-muted">
-              Attendees scan your event QR code, enter their unique code and confirm their details. Ticket categories show clearly, so your door team knows who&apos;s arriving.
+              Your door team scans each guest&apos;s QR ticket with any phone, or types the 8-digit code. The result shows instantly, with a different sound for approved, already used and wrong codes.
             </Reveal>
             <ul className="mt-7 space-y-3">
-              <Bullet delay={0.4}>No app download. No attendee account.</Bullet>
-              <Bullet delay={0.55}>Duplicate and revoked codes are rejected</Bullet>
+              <Bullet delay={0.4}>No app to install. Staff just open a link.</Bullet>
+              <Bullet delay={0.55}>Duplicate and unapproved codes are refused</Bullet>
             </ul>
 
             <Reveal delay={0.6} className="mt-9 flex flex-wrap items-center gap-2" >

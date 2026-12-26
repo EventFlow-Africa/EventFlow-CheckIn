@@ -9,7 +9,7 @@ export function LiveAttendance() {
   return (
     <section className="py-24 md:py-32">
       <Container>
-        <SectionHeader eyebrow="Live attendance" lines={["Know exactly who has arrived."]} sub="See registrations, arrivals and ticket categories update as guests check in." />
+        <SectionHeader eyebrow="Live attendance" lines={["Know exactly who has arrived."]} sub="See registrations, approvals and arrivals update as guests check in." />
         <Reveal y={60} scale={0.96} delay={0.1} className="relative mx-auto mt-14 max-w-5xl">
           <div aria-hidden className="absolute -inset-x-6 -bottom-8 top-10 -z-10 rounded-[2rem] bg-linear-to-b from-navy/10 to-transparent blur-2xl" />
           <DashboardMockup live />
