@@ -190,8 +190,8 @@ export function ScanScreen() {
   return (
     <div className="flex h-full flex-col items-center px-5 pt-7">
       <MiniLogo />
-      <h3 className="mt-5 text-center text-[15px] font-extrabold text-ink">Scan to check in</h3>
-      <p className="mt-1 text-[9px] text-muted">Point your camera at the event QR code.</p>
+      <h3 className="mt-5 text-center text-[15px] font-extrabold text-ink">Scan a ticket</h3>
+      <p className="mt-1 text-[9px] text-muted">Point the camera at the guest&apos;s QR ticket.</p>
       <div className="relative mt-4 grid aspect-square w-full place-items-center overflow-hidden rounded-2xl bg-night">
         <QrArt size={128} cells={25} seed={11} className="text-white/90" />
         {[

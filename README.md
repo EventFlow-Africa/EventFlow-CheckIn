@@ -40,6 +40,7 @@ Set them in `.env.local` for local work and in Vercel for production. Restart or
 | `EMAIL_API_KEY`, `EMAIL_FROM` | Server only | e.g. `EventFlow Check-in <hello@yourdomain.com>`. The domain must be verified with the email provider |
 | `EMAIL_API_BASE` | Server only | Optional. Default `https://app.usenotix.dev/api/compat/resend`. For Resend: `https://api.resend.com` |
 | `CRON_SECRET` | Server only | Any long random string. Same value as the GitHub secret below |
+| `PAYSTACK_SECRET_KEY` | Server only | Paystack secret key (`sk_test_...` to test, `sk_live_...` for real money). Set the Paystack webhook URL to `https://YOUR-SITE/api/paystack/webhook` |
 
 Never prefix server-only values with `NEXT_PUBLIC_`.
 
@@ -63,7 +64,7 @@ GitHub repo secrets (Settings, Secrets and variables, Actions): `CRON_SECRET` an
 - `events/{id}/secrets/{invite|door|forms}`: owner-only secrets (invitation code, door link code, Forms key)
 - `tickets/{token}`: public, readable by `get` only. Holds just what the ticket page needs
 - `notifications/{id}`: organizer bell notifications
-- Server-only (rules deny all client access): `doorLinks/{code}`, `connectKeys/{key}`, `payments`
+- Server-only writes: `credits/{uid}` (`purchased`) and `payments/{reference}` (owners may read their own). Server-only entirely: `doorLinks/{code}`, `connectKeys/{key}`
 
 Public registration is one atomic batch from the browser: counter +1, registration, ticket and notification. The rules (`firestore.rules`) tie them together using `getAfter` / `existsAfter`. Capacity and duplicate limits are only partly enforced by rules; a server-side registration route would be airtight (the Forms connection already works that way).
 
@@ -85,7 +86,9 @@ Three emails, built in `src/lib/email/`: confirmation (after registering or appr
 - **Invitation-only events**: the organizer sets an 8-character code; guests enter it in the form. The rules check it against the private `secrets/invite` document.
 - **Door link**: short link for staff, with sound and vibration feedback per result (`src/lib/feedback.ts`). Works online only.
 - **CSV import / export** of guests (`src/lib/csv-import.ts`, `src/lib/csv.ts`).
-- **Billing page** exists with credit packs and an order summary, but there is **no payment provider yet**: the Pay button is disabled and balances are fixed demo numbers (`CREDITS` in `src/lib/dashboard.ts`; free accounts show 50).
+- **Payments (Paystack):** `/api/paystack/checkout` starts a payment (price chosen on the server from `CREDIT_PACKAGES`), the organizer pays on Paystack, `/api/paystack/webhook` (signature checked) and `/api/paystack/verify` (return page) confirm with Paystack and add the credits exactly once.
+- **Credits:** one pool per account: `50 free + purchased - used` (`lib/credits.ts`). A credit is used once per guest: when they register (open and invitation events) or when the organizer first approves them (approval events). Rejecting never refunds; restoring a charged guest is free. At zero credits, public registration shows "Registration is currently closed", approval is blocked, and the organizer sees a banner and a notification. The rules live in `lib/charge.ts` (pure, unit-tested); `lib/registrations-server.ts` applies them atomically.
+- **Guests are written only by the server:** `/api/register` (public form), `/api/registrations` (approve / reject / restore), `/api/import` (CSV, 200 per request) and `/api/connect/forms` (Forms). Firestore rules forbid the browser from creating registrations, tickets or notifications, so credits cannot be bypassed. The browser may only check guests in (`checkedInAt`).
 
 ### Code map
 - `src/lib/event-form.ts`: the event draft, validation, defaults, Firestore mapping

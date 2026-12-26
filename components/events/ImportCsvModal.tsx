@@ -6,6 +6,7 @@ import { LINKS } from "@/lib/content";
 import { analyzeImport, guessMapping, parseCsv, type Mapping } from "@/lib/csv-import";
 import type { EventRecord } from "@/lib/event-form";
 import { dbErrorMessage, importAttendees } from "@/lib/events-db";
+import { useCredits } from "@/hooks/useCredits";
 import { useEventRecord, useRegistrations, useWorkspaceEvents } from "@/lib/events-store";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
@@ -41,7 +42,8 @@ function ImportFlow({ eventId: preset, onClose }: { eventId?: string; onClose: (
   const [problem, setProblem] = useState("");
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<number | null>(null);
+  const [done, setDone] = useState<{ imported: number; skipped: number } | null>(null);
+  const { available } = useCredits();
 
   const spots = event ? Math.max(0, (Number(event.draft.capacity) || 0) - event.registered) : 0;
   const existing = useMemo(() => new Set(regs.filter((r) => r.status !== "rejected").map((r) => r.email.toLowerCase())), [regs]);
@@ -65,7 +67,7 @@ function ImportFlow({ eventId: preset, onClose }: { eventId?: string; onClose: (
     try {
       const n = await importAttendees(ev, analysis.ready);
       setDone(n);
-      notify(`Imported ${n} ${n === 1 ? "person" : "people"}.`);
+      notify(`Imported ${n.imported} ${n.imported === 1 ? "person" : "people"}.`);
     } catch (err) {
       setProblem(err instanceof Error && !("code" in err) ? err.message : dbErrorMessage(err));
     } finally {
@@ -86,8 +88,8 @@ function ImportFlow({ eventId: preset, onClose }: { eventId?: string; onClose: (
     return (
       <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} role="status" className="mt-6 rounded-xl bg-emerald-50 p-6 text-center">
         <CircleCheck className="mx-auto size-9 text-emerald-600" />
-        <p className="mt-3 text-sm font-semibold text-emerald-800">{done} {done === 1 ? "person" : "people"} imported into {event.draft.name}</p>
-        <p className="mt-1 text-[12.5px] text-emerald-800/80">They&apos;re approved and can check in with their code. Tickets aren&apos;t emailed yet.</p>
+        <p className="mt-3 text-sm font-semibold text-emerald-800">{done.imported} {done.imported === 1 ? "person" : "people"} imported into {event.draft.name}</p>
+        <p className="mt-1 text-[12.5px] text-emerald-800/80">They&apos;re approved and can check in with their code. Tickets aren&apos;t emailed yet.{done.skipped > 0 && ` ${done.skipped} already registered, so they were skipped.`} Each new person used one credit.</p>
         <Link href={`${LINKS.events}/${event.id}`} onClick={onClose} className="mt-4 inline-block text-[13px] font-semibold text-navy hover:underline">Open the event</Link>
       </motion.div>
     );
@@ -156,6 +158,11 @@ function ImportFlow({ eventId: preset, onClose }: { eventId?: string; onClose: (
                     </details>
                   )}
 
+                  {analysis.ready.length > available && (
+                    <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-[12.5px] text-red-700">
+                      You have {available} credit{available === 1 ? "" : "s"} left, and this file adds {analysis.ready.length} new {analysis.ready.length === 1 ? "person" : "people"}. Each person uses one credit. <Link href={LINKS.billing} onClick={onClose} className="font-semibold underline">Buy credits</Link> or import fewer.
+                    </p>
+                  )}
                   {analysis.ready.length > 0 && (
                     <div className="overflow-x-auto rounded-lg border border-line">
                       <table className="w-full text-left text-[12.5px]">
@@ -176,7 +183,7 @@ function ImportFlow({ eventId: preset, onClose }: { eventId?: string; onClose: (
 
           <div className="flex justify-end gap-3 pt-1">
             <button type="button" onClick={onClose} className="h-10 rounded-lg px-4 text-[13px] font-semibold text-muted hover:text-ink">Cancel</button>
-            <button type="button" disabled={busy || !mapped || !analysis?.ready.length} onClick={() => run(event)} className="flex h-10 items-center gap-2 rounded-lg bg-navy px-5 text-[13px] font-semibold text-white transition hover:bg-navy-deep active:scale-[0.98] disabled:opacity-50">
+            <button type="button" disabled={busy || !mapped || !analysis?.ready.length || analysis.ready.length > available} onClick={() => run(event)} className="flex h-10 items-center gap-2 rounded-lg bg-navy px-5 text-[13px] font-semibold text-white transition hover:bg-navy-deep active:scale-[0.98] disabled:opacity-50">
               {busy ? <><Loader2 className="size-4 animate-spin" /> Importing…</> : <><Upload className="size-4" /> Import {analysis?.ready.length ? `${analysis.ready.length} ` : ""}{analysis?.ready.length === 1 ? "person" : "people"}</>}
             </button>
           </div>

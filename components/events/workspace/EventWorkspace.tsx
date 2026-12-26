@@ -4,6 +4,7 @@ import { useDashboard } from "@/components/dashboard/DashboardProvider";
 import { LoadError } from "@/components/dashboard/LoadError";
 import { Modal } from "@/components/dashboard/Modal";
 import { LINKS } from "@/lib/content";
+import { CreditsBanner } from "@/components/dashboard/CreditsBanner";
 import { useCredits } from "@/hooks/useCredits";
 import { validateForPublish, type EventRecord } from "@/lib/event-form";
 import { dbErrorMessage, setEventState } from "@/lib/events-db";
@@ -43,7 +44,7 @@ export function EventWorkspace({ id }: { id: string }) {
 
 function Loaded({ event }: { event: EventRecord }) {
   const { notify } = useDashboard();
-  const { total: credits } = useCredits();
+  const { allowance: credits } = useCredits();
   const { rows, loading: regsLoading, error: regsError } = useRegistrations(event.id);
   const [tab, setTab] = useState<Tab>("Overview");
   const [busy, setBusy] = useState<"publish" | "pause" | null>(null);
@@ -78,6 +79,7 @@ function Loaded({ event }: { event: EventRecord }) {
       <Link href={LINKS.events} className="group inline-flex items-center gap-2 text-[13px] text-muted transition hover:text-ink">
         <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" /> All events
       </Link>
+      <CreditsBanner className="mt-5" />
 
       <motion.header initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mt-4 flex flex-wrap items-start justify-between gap-5">
         <div className="min-w-0">

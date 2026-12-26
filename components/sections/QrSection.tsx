@@ -14,11 +14,11 @@ export function QrSection() {
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <div className="order-2 lg:order-1">
             <Reveal y={10}>
-              <p className="text-xs font-bold uppercase tracking-wide text-navy">Event QR codes</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-navy">Guest QR tickets</p>
             </Reveal>
-            <LineReveal lines={["One QR code.", "Your entire event."]} className="mt-4 text-4xl md:text-5xl" />
+            <LineReveal lines={["One QR ticket.", "For every guest."]} className="mt-4 text-4xl md:text-5xl" />
             <Reveal delay={0.3} className="mt-6 max-w-md text-[15px] leading-relaxed text-muted">
-              Every event gets its own branded QR code with your logo in the middle. Download it as PNG or SVG and put it at your entrance.
+              Every confirmed guest gets a personal ticket with their own QR code and 8-digit code. Your door team scans it, or types the code, and the guest is checked in.
             </Reveal>
             <Reveal delay={0.45} y={10} className="mt-6 flex items-center gap-3 text-sm font-medium">
               <motion.span
@@ -29,10 +29,10 @@ export function QrSection() {
               >
                 <Check className="size-3" />
               </motion.span>
-              Activates before your event starts
+              Duplicate codes are rejected at the door
             </Reveal>
             <Reveal delay={0.55} y={10} className="mt-6 text-xs text-muted">
-              Hover the sign to see it scan →
+              Hover the ticket to see it scan →
             </Reveal>
           </div>
 

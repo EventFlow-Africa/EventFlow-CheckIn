@@ -10,9 +10,10 @@ import { Link2, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 
 const METRICS = [
-  { key: "total", label: "Available", hint: "Ready to use for attendees" },
+  { key: "available", label: "Available", hint: "Left to use for guests" },
   { key: "free", label: "Free credits", hint: "Starter credits from EventFlow" },
   { key: "purchased", label: "Purchased", hint: "Credits you bought" },
+  { key: "used", label: "Used", hint: "One per registered guest" },
 ] as const;
 
 export function CreditsPanel() {
@@ -43,7 +44,7 @@ export function CreditsPanel() {
         </Link>
       </div>
 
-      <dl className="mt-6 grid grid-cols-3 gap-x-6 gap-y-5">
+      <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
         {METRICS.map((m, i) => (
           <div key={m.key} className="group relative pt-3" onMouseEnter={() => setHovered(m.key)} onMouseLeave={() => setHovered(null)}>
             <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-line" />

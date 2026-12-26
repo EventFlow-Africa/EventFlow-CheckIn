@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Link2, Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
+import { CreditsBanner } from "./CreditsBanner";
 import { CreditsPanel } from "./CreditsPanel";
 import { useDashboard } from "./DashboardProvider";
 import { EventCard } from "./EventCard";
@@ -45,6 +46,7 @@ export function OverviewView() {
       </motion.header>
 
       <div className="mt-8 space-y-6">
+        <CreditsBanner />
         <StatsGrid {...stats} />
         <CreditsPanel />
       </div>

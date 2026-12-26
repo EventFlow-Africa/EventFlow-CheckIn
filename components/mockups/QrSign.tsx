@@ -9,7 +9,7 @@ import { QrArt } from "./QrArt";
 
 type QrSignProps = { compact?: boolean; className?: string };
 
-/** Entrance sign with a hoverable, scanning QR code. */
+/** A guest ticket with a hoverable, scanning QR code. */
 export function QrSign({ compact = false, className }: QrSignProps) {
   const [scanning, setScanning] = useState(false);
   return (
@@ -34,7 +34,7 @@ export function QrSign({ compact = false, className }: QrSignProps) {
           <br />
           Conference
         </p>
-        <p className={cn("font-bold text-ink", compact ? "mt-2 text-[10px]" : "mt-4 text-xs")}>Scan to check-in</p>
+        <p className={cn("font-bold text-ink", compact ? "mt-2 text-[10px]" : "mt-4 text-xs")}>Guest ticket</p>
         <div className="relative mt-3 overflow-hidden rounded-lg">
           <QrArt size={compact ? 130 : 170} className="text-ink" />
           <motion.span
@@ -52,8 +52,8 @@ export function QrSign({ compact = false, className }: QrSignProps) {
             />
           )}
         </div>
-        <p className={cn("font-bold text-ink", compact ? "mt-3 text-[9px]" : "mt-5 text-[11px]")}>Your welcome starts here.</p>
-        <p className="mt-1 text-[8px] text-muted">Illustrative entrance sign</p>
+        <p className={cn("font-bold text-ink", compact ? "mt-3 text-[9px]" : "mt-5 text-[11px]")}>Show this at the entrance.</p>
+        <p className="mt-1 text-[8px] text-muted">Illustrative guest ticket</p>
       </div>
     </Tilt>
   );

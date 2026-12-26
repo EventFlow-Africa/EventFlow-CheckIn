@@ -26,7 +26,7 @@ const FAILED = { label: "Failed", tone: "bg-red-50 text-red-700" };
 export function BillingView() {
   const { user } = useAuth();
   const { notify } = useDashboard();
-  const { free, purchased, total } = useCredits();
+  const { free, purchased, used, available } = useCredits();
   const [selected, setSelected] = useState<Pack | null>(null);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState("");
@@ -74,11 +74,11 @@ export function BillingView() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 id="balance-title" className="text-[13px] font-semibold text-muted">Available credits</h2>
-            <p className="display mt-2 text-[2.6rem] tabular-nums"><Counter value={total} /></p>
+            <p className="display mt-2 text-[2.6rem] tabular-nums"><Counter value={available} /></p>
             <p className="mt-1 text-[12.5px] text-muted">One credit covers one confirmed attendee. Check-ins never use extra credits.</p>
           </div>
-          <dl className="grid grid-cols-2 gap-x-8 text-[12px]">
-            {[["Free credits", free], ["Purchased", purchased]].map(([k, v]) => (
+          <dl className="grid grid-cols-3 gap-x-6 text-[12px]">
+            {[["Free credits", free], ["Purchased", purchased], ["Used", used]].map(([k, v]) => (
               <div key={k}><dt className="text-muted">{k}</dt><dd className="mt-1 text-[1.1rem] font-semibold tabular-nums">{v}</dd></div>
             ))}
           </dl>
@@ -173,7 +173,7 @@ export function BillingView() {
               <div className="flex justify-between px-4 py-3"><dt className="text-muted">Credits</dt><dd className="font-semibold tabular-nums">{selected.credits.toLocaleString("en-US")}</dd></div>
               <div className="flex justify-between px-4 py-3"><dt className="text-muted">Rate</dt><dd className="font-semibold tabular-nums">{naira(selected.per)} per attendee</dd></div>
               <div className="flex justify-between px-4 py-3"><dt className="font-semibold">Total</dt><dd className="display text-[1.2rem] tabular-nums">{naira(selected.price)}</dd></div>
-              <div className="flex justify-between px-4 py-3"><dt className="text-muted">New balance</dt><dd className="font-semibold tabular-nums">{(total + selected.credits).toLocaleString("en-US")}</dd></div>
+              <div className="flex justify-between px-4 py-3"><dt className="text-muted">New balance</dt><dd className="font-semibold tabular-nums">{(available + selected.credits).toLocaleString("en-US")}</dd></div>
             </dl>
             {payError && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-[13px] text-red-700">{payError}</p>}
             <button type="button" data-autofocus onClick={() => void pay()} disabled={paying} className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-navy text-[14px] font-semibold text-white transition hover:bg-navy-deep active:scale-[0.99] disabled:cursor-wait disabled:opacity-70">

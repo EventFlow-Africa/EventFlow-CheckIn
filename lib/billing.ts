@@ -2,15 +2,19 @@ import { collection, doc, onSnapshot, query, where, type Timestamp, type Unsubsc
 import { getDb, getFirebaseAuth } from "./firebase";
 
 /** Every organizer starts with these free credits. Purchases are added on top. */
-export const FREE_CREDITS = 50;
+export { FREE_CREDITS } from "./credits";
 
 export type PaymentRow = { id: string; credits: number; amount: number; status: string; createdAt: number };
 
-/** Live purchased-credit balance for one organizer. */
-export function watchPurchased(uid: string, cb: (purchased: number) => void): Unsubscribe {
+/** Live credit document for one organizer: what they bought and how many guests have used. Only the server writes it. */
+export function watchCredits(uid: string, cb: (d: { purchased: number; used: number }) => void): Unsubscribe {
   const db = getDb();
   if (!db) return () => undefined;
-  return onSnapshot(doc(db, "credits", uid), (s) => cb(Number(s.data()?.purchased) || 0), () => cb(0));
+  return onSnapshot(
+    doc(db, "credits", uid),
+    (s) => cb({ purchased: Number(s.data()?.purchased) || 0, used: Number(s.data()?.used) || 0 }),
+    () => cb({ purchased: 0, used: 0 }),
+  );
 }
 
 /** Live list of an organizer's payments, newest first. Sorted here so no database index is needed. */

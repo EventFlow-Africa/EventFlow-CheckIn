@@ -118,7 +118,7 @@ function EventPage({ event }: { event: EventRecord }) {
                   needsApproval={d.access === "approval"}
                   onSubmit={async (input) => {
                     // No refetch afterwards: the success message must stay on screen even if that was the last spot.
-                    return registerAttendee(event, input, d.access === "approval" ? "pending" : "approved");
+                    return registerAttendee(event, input);
                   }}
                 />
               </div>

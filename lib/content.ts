@@ -45,7 +45,7 @@ export const NAV_LINKS = [
   { label: "Product", href: "#product", id: "product" },
   { label: "How It Works", href: "#how-it-works", id: "how-it-works" },
   { label: "Use Cases", href: "#use-cases", id: "use-cases" },
-  { label: "Pricing", href: "/pricing", id: "pricing" },
+  { label: "Pricing", href: "#pricing", id: "pricing" },
 ] as const;
 
 /** Navigation for standalone pages (pricing, etc.): sections live on the landing page. */
@@ -135,16 +135,16 @@ export const STEPS: { id: string; title: string; tab: string; text: string; icon
   },
   {
     id: "qr",
-    tab: "Display your event QR code",
-    title: "Display your event QR code",
-    text: "Download your branded QR code as PNG or SVG and put it at the entrance, on screens or on printed signs.",
+    tab: "Guests get a QR ticket",
+    title: "Guests get a QR ticket",
+    text: "Each confirmed guest gets a ticket with their own QR code and 8-digit code. They open it on their phone and show it at the entrance.",
     icon: QrCode,
   },
   {
     id: "scan",
-    tab: "Attendees scan and check in",
-    title: "Attendees scan and check in",
-    text: "Guests scan, enter their code and they're in. Ticket categories show clearly, so your door team knows who's arriving.",
+    tab: "Scan at the door",
+    title: "Scan at the door",
+    text: "Your door team scans each guest's QR code with any phone, or types the 8-digit code. Duplicate codes are rejected on the spot.",
     icon: ScanLine,
   },
   {

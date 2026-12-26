@@ -3,9 +3,8 @@ import { collection, deleteField, doc, getDoc, increment, onSnapshot, query, run
 import type { DashboardEvent } from "./dashboard";
 import { docToEvent, docToRecord, draftFields, draftToDoc, type EventDraft, type EventRecord } from "./event-form";
 import type { ImportRow } from "./csv-import";
-import { newCheckinCode, newTicketToken } from "./ticket";
-import { emailDocId, toStoredAnswers, type Registration, type RegistrationInput } from "./registration";
-import { getDb } from "./firebase";
+import type { Registration, RegistrationInput } from "./registration";
+import { getDb, getFirebaseAuth } from "./firebase";
 import { requestEmail } from "./email-client";
 
 /**
@@ -19,7 +18,7 @@ const NOTIFICATIONS = "notifications";
 const SECRETS = "secrets";
 const INVITE_DOC = "invite";
 
-export type AppNotification = { id: string; eventId: string; eventName: string; type: "registration" | "full"; text: string; needsApproval: boolean; read: boolean; createdAt: number };
+export type AppNotification = { id: string; eventId: string; eventName: string; type: "registration" | "full" | "credits"; text: string; needsApproval: boolean; read: boolean; createdAt: number };
 
 export function dbErrorMessage(err: unknown): string {
   const code = err instanceof FirebaseError ? err.code : "";
@@ -123,80 +122,38 @@ export async function getPublicEvent(eventId: string): Promise<EventRecord | nul
 }
 
 export class RegistrationRejected extends Error {
-  constructor() {
-    super("We couldn't complete your registration. This email may already be registered, or registration just closed or filled up.");
+  constructor(message = "We couldn't complete your registration. Please try again.") {
+    super(message);
   }
 }
 
+/** Calls one of our own server routes. Its message is already worded for the screen, so it is passed straight through. */
+async function callServer<T>(path: string, body: unknown, withAuth: boolean): Promise<{ ok: true; data: T } | { ok: false; status: number; message: string; code: string }> {
+  const token = withAuth ? await getFirebaseAuth()?.currentUser?.getIdToken() : undefined;
+  if (withAuth && !token) return { ok: false, status: 401, code: "signed_out", message: "Your session expired. Please sign in again." };
+  let res: Response;
+  try {
+    res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+  } catch {
+    return { ok: false, status: 0, code: "offline", message: "You appear to be offline. Check your connection and try again." };
+  }
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (res.ok) return { ok: true, data: data as T };
+  return { ok: false, status: res.status, code: typeof data.error === "string" ? data.error : "error", message: typeof data.message === "string" ? data.message : "Something went wrong. Please try again." };
+}
+
+/** An organizer action that needs credits was refused because the balance is empty. */
+export class OutOfCredits extends Error {}
+
 /**
- * Registers an attendee in one atomic batch: the registration, its public ticket, and the event's counter (+1).
- * The Firestore rules require all three together, and refuse when the event is unpublished, paused or full, or the invitation code is wrong.
+ * Registers an attendee. The server checks the event, the invitation code and the organizer's credits, and saves the guest,
+ * their ticket and the counters in one atomic step (and sends the confirmation email).
  * Returns the ticket token the attendee uses to open their QR ticket.
  */
-export async function registerAttendee(event: EventRecord, input: RegistrationInput, status: "pending" | "approved"): Promise<{ token: string; code: string }> {
-  const db = needDb();
-  const col = collection(db, EVENTS, event.id, "registrations");
-  // One registration per email: the id is derived from the email, so a repeat is refused by the rules (no update allowed).
-  const ref = doc(col, await emailDocId(input.email));
-  const token = newTicketToken();
-  const code = newCheckinCode();
-  const batch = writeBatch(db);
-  batch.update(doc(db, EVENTS, event.id), { registered: increment(1) });
-  batch.set(ref, {
-    ...(event.draft.access === "invitation" ? { inviteCode: (input.inviteCode ?? "").trim().toUpperCase() } : {}),
-    name: input.name.trim(),
-    email: input.email.trim().toLowerCase(),
-    phone: input.phone.trim(),
-    answers: toStoredAnswers(event.draft.customFields, input.answers),
-    status,
-    ticket: token,
-    code,
-    createdAt: serverTimestamp(),
-  });
-  // The public ticket holds only what the ticket page needs: no email, phone or answers.
-  batch.set(doc(db, TICKETS, token), {
-    eventId: event.id,
-    registrationId: ref.id,
-    eventName: event.draft.name,
-    attendeeName: input.name.trim(),
-    code,
-    status,
-    createdAt: serverTimestamp(),
-  });
-  // Tell the organizer. These are written in the same batch, so the rules only allow them next to a real registration.
-  const eventName = event.draft.name;
-  batch.set(doc(db, NOTIFICATIONS, token), {
-    ownerId: event.ownerId,
-    eventId: event.id,
-    eventName,
-    type: "registration",
-    text: `${input.name.trim()} registered for ${eventName}`,
-    needsApproval: status === "pending",
-    read: false,
-    createdAt: serverTimestamp(),
-  });
-  // Re-read the counter so "full" isn't announced from a stale page. A unique id each time, since a rejection can free a spot and it can fill again.
-  const fresh = await getDoc(doc(db, EVENTS, event.id)).then((s) => Number(s.data()?.registered) || 0, () => event.registered);
-  if (fresh + 1 >= (Number(event.draft.capacity) || Infinity)) {
-    batch.set(doc(db, NOTIFICATIONS, `${event.id}_full_${token}`), {
-      ownerId: event.ownerId,
-      eventId: event.id,
-      eventName,
-      type: "full",
-      text: `${eventName} is full`,
-      needsApproval: false,
-      read: false,
-      createdAt: serverTimestamp(),
-    });
-  }
-  try {
-    await batch.commit();
-  } catch (err) {
-    if (err instanceof FirebaseError && err.code === "permission-denied") throw new RegistrationRejected();
-    throw err;
-  }
-  if (status === "approved") requestEmail("confirmation", event.id, ref.id, token); // guests waiting for approval are emailed once approved
-  return { token, code };
+export async function registerAttendee(event: EventRecord, input: RegistrationInput): Promise<{ token: string; code: string }> {
+  const r = await callServer<{ token: string; code: string }>("/api/register", { eventId: event.id, name: input.name, email: input.email, phone: input.phone, answers: input.answers, inviteCode: input.inviteCode }, false);
+  if (!r.ok) throw new RegistrationRejected(r.message);
+  return { token: r.data.token, code: r.data.code };
 }
 
 export type Ticket = { token: string; eventId: string; eventName: string; attendeeName: string; code: string; status: "pending" | "approved" | "rejected" };
@@ -250,21 +207,15 @@ export async function setCheckedIn(eventId: string, registrationId: string, chec
 }
 
 /**
- * Approve / reject / restore a registration. Rejecting frees the spot (counter -1); restoring a rejected one takes it back (+1).
- * Both writes go in one batch so the counter can't drift.
+ * Approve / reject / restore a registration. The server does it in one step: counters, ticket, and (the first time a guest
+ * is approved) one credit. Rejecting frees the spot; restoring takes it back.
  */
-export async function setRegistrationStatus(eventId: string, reg: Pick<Registration, "id" | "status" | "ticket" | "checkedInAt">, next: "pending" | "approved" | "rejected"): Promise<void> {
+export async function setRegistrationStatus(eventId: string, reg: Pick<Registration, "id" | "status">, next: "pending" | "approved" | "rejected"): Promise<void> {
   if (reg.status === next) return;
-  const db = needDb();
-  const delta = (next === "rejected" ? -1 : 0) + (reg.status === "rejected" ? 1 : 0);
-  const batch = writeBatch(db);
-  const unCheck = next === "rejected" && !!reg.checkedInAt; // a rejected person no longer counts as attended
-  batch.update(doc(db, EVENTS, eventId, "registrations", reg.id), { status: next, reviewedAt: serverTimestamp(), ...(unCheck ? { checkedInAt: deleteField() } : {}) });
-  if (delta) batch.update(doc(db, EVENTS, eventId), { registered: increment(delta) });
-  if (reg.ticket) batch.update(doc(db, TICKETS, reg.ticket), { status: next }); // keep the attendee's ticket in step
-  if (unCheck) batch.update(doc(db, EVENTS, eventId), { checkedIn: increment(-1) });
-  await batch.commit();
-  if (next === "approved") requestEmail("confirmation", eventId, reg.id); // approved guests get their confirmation now
+  const r = await callServer("/api/registrations", { eventId, registrationId: reg.id, next }, true);
+  if (r.ok) return;
+  if (r.code === "no_credits") throw new OutOfCredits(r.message);
+  throw new Error(r.message);
 }
 
 /** Live registrations for an event, newest first. Only the owner can read these. */
@@ -310,7 +261,7 @@ export function subscribeToNotifications(ownerId: string, onData: (items: AppNot
           id: d.id,
           eventId: String(x.eventId ?? ""),
           eventName: String(x.eventName ?? ""),
-          type: x.type === "full" ? "full" : "registration",
+          type: x.type === "full" ? "full" : x.type === "credits" ? "credits" : "registration",
           text: String(x.text ?? ""),
           needsApproval: x.needsApproval === true,
           read: x.read === true,
@@ -345,35 +296,19 @@ export async function deleteNotifications(ids: string[]): Promise<void> {
 }
 
 /**
- * Imports a guest list as approved registrations with tickets and codes, in batches of 200 people
- * (two documents each, plus the counter). Only the event's owner can do this (see the rules).
- * Returns how many were imported before any failure.
+ * Imports a guest list as approved registrations with tickets and codes, 200 people at a time. The server skips people who are
+ * already registered and charges one credit per new person. Returns how many were added and how many were skipped.
  */
-export async function importAttendees(event: EventRecord, rows: ImportRow[], onProgress?: (done: number) => void): Promise<number> {
-  const db = needDb();
-  const col = collection(db, EVENTS, event.id, "registrations");
-  let done = 0;
+export async function importAttendees(event: EventRecord, rows: ImportRow[], onProgress?: (done: number) => void): Promise<{ imported: number; skipped: number }> {
+  let imported = 0;
+  let skipped = 0;
   for (let i = 0; i < rows.length; i += 200) {
-    const chunk = rows.slice(i, i + 200);
-    const batch = writeBatch(db);
-    for (const r of chunk) {
-      const token = newTicketToken();
-      const code = newCheckinCode();
-      const ref = doc(col, await emailDocId(r.email));
-      batch.set(ref, { name: r.name, email: r.email, phone: r.phone, answers: r.answers, status: "approved", source: "import", ticket: token, code, createdAt: serverTimestamp() });
-      batch.set(doc(db, TICKETS, token), { eventId: event.id, registrationId: ref.id, eventName: event.draft.name, attendeeName: r.name, code, status: "approved", createdAt: serverTimestamp() });
-    }
-    batch.update(doc(db, EVENTS, event.id), { registered: increment(chunk.length) });
-    try {
-      await batch.commit();
-    } catch (err) {
-      if (err instanceof FirebaseError && err.code === "permission-denied") {
-        throw new Error(done ? `Imported ${done} people, then stopped: some may already be registered. Refresh and try again.` : "Nothing was imported. Some of these people may already be registered, or the rules need updating.");
-      }
-      throw err;
-    }
-    done += chunk.length;
-    onProgress?.(done);
+    const chunk = rows.slice(i, i + 200).map((r) => ({ name: r.name, email: r.email, phone: r.phone, answers: r.answers }));
+    const r = await callServer<{ imported: number; skipped: number }>("/api/import", { eventId: event.id, rows: chunk }, true);
+    if (!r.ok) throw new Error(imported ? `Imported ${imported} people, then stopped: ${r.message}` : r.message);
+    imported += r.data.imported;
+    skipped += r.data.skipped;
+    onProgress?.(imported + skipped);
   }
-  return done;
+  return { imported, skipped };
 }

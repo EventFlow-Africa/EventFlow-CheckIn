@@ -1,16 +1,21 @@
 "use client";
 
 import { useAuth } from "@/components/auth/AuthProvider";
-import { FREE_CREDITS, watchPurchased } from "@/lib/billing";
+import { watchCredits } from "@/lib/billing";
+import { creditState } from "@/lib/credits";
 import { useEffect, useState } from "react";
 
-/** The organizer's live credit balance: the free starter credits plus anything they bought. */
+/** The organizer's live credits: 50 free + purchased - used. `available` is what is left to spend on guests. */
 export function useCredits() {
   const { user } = useAuth();
-  const [purchased, setPurchased] = useState(0);
+  const [doc, setDoc] = useState({ purchased: 0, used: 0 });
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     if (!user) return;
-    return watchPurchased(user.uid, setPurchased);
+    return watchCredits(user.uid, (d) => {
+      setDoc(d);
+      setLoaded(true);
+    });
   }, [user]);
-  return { free: FREE_CREDITS, purchased: user ? purchased : 0, total: FREE_CREDITS + (user ? purchased : 0) };
+  return { ...creditState(user ? doc : null), loaded: !!user && loaded };
 }

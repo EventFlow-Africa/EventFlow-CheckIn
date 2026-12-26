@@ -1,7 +1,7 @@
 "use client";
 
 import { useDashboard } from "@/components/dashboard/DashboardProvider";
-import { dbErrorMessage, setRegistrationStatus } from "@/lib/events-db";
+import { OutOfCredits, setRegistrationStatus } from "@/lib/events-db";
 import type { EventRecord } from "@/lib/event-form";
 import type { Registration } from "@/lib/registration";
 import { AnimatePresence, motion } from "framer-motion";
@@ -22,7 +22,7 @@ export function AccessTab({ event, rows }: { event: EventRecord; rows: Registrat
     try {
       await setRegistrationStatus(event.id, r, next);
     } catch (err) {
-      notify(dbErrorMessage(err));
+      notify(err instanceof OutOfCredits ? err.message : err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
       setWorking(null);
     }
@@ -34,7 +34,7 @@ export function AccessTab({ event, rows }: { event: EventRecord; rows: Registrat
       for (const r of pending) await setRegistrationStatus(event.id, r, "approved");
       notify(`Approved ${pending.length} ${pending.length === 1 ? "registration" : "registrations"}.`);
     } catch (err) {
-      notify(dbErrorMessage(err));
+      notify(err instanceof OutOfCredits ? err.message : err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
       setWorking(null);
     }

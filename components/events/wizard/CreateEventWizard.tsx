@@ -28,7 +28,7 @@ type EditProps = { eventId: string; initial: EventDraft; status: "draft" | "publ
 export function CreateEventWizard({ edit }: { edit?: EditProps }) {
   const router = useRouter();
   const { notify } = useDashboard();
-  const { total: credits } = useCredits();
+  const { allowance: credits } = useCredits();
   const { user } = useAuth();
   const shake = useAnimationControls();
   const body = useRef<HTMLDivElement>(null);
